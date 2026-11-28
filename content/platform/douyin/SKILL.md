@@ -49,7 +49,7 @@ description: 抖音平台策略与发布子技能：对已核验内容资产完�
 ## Publish
 
 - 使用 `chrome-mcp` 且运行时通过 Unified Computer Use 暴露 `family: chrome`、`type: extension` browser 时，先用 `cua.getState()` 找到该 browser，再用 `cua.getTab(...)` 接管抖音创作者中心 Tab。旧版工具名缺失时，以当前 Chrome extension browser 和抖音 Tab 是否可见为准。
-- 使用 `playwright-mcp` 时，先用 Bridge 的 `tabs list` 复用已授权的创作者中心 Tab，再实读账号。若用户指定保留的创作者 Tab 尚未出现在列表，按 `media-ops` 恢复该 Tab 的绑定。授权仍需用户操作时，请在本次连接打开的选择页对原 Tab 点 **Allow & select**。
+- 使用 `playwright-mcp` 时，按 `media-ops` 的 Profile 路由恢复已授权的创作者中心 Tab，并实读账号。若需用户在授权页点 **Allow & select**，保留发起请求的 MCP 连接。授权后的标签核对、上传、发布及结果核验都沿用该连接和原 Tab。
 - 通过受控登录会话发布时，先核对当前抖音账号与配置中的公开身份一致，再创建草稿。
 - 若 `media-ops` 传入 `browserProfileRef`，先确认当前 Chrome Profile 已完成路由；Profile 路由缺失、切换失败或抖音公开身份不一致时停止，不创建草稿。
 - 使用已声明的 `chrome-mcp` 或 `playwright-mcp` 操作 Chrome 时，进入抖音发布页、作品管理页和发布结果核验前，先通过该通道重新读取当前 Tab 的 DOM/可访问页面状态；不得依赖桌面布局、窗口坐标或旧快照判断控件存在。

@@ -41,7 +41,7 @@ description: 跨平台媒体发布执行总控：按外部触发器扫描内容�
 
 - 浏览器平台的执行对象由 `platformAccountRef → browserProfileRef → platform handle` 唯一确定；同一平台的不同账号不得共用一个 Profile 路由。
 - Chrome 浏览器操作只能使用配置的 `browse-mcp`（Browse MCP）、`chrome-mcp`（Chrome MCP/browser-client）或 `playwright-mcp`（Playwright MCP Bridge）。`browse-mcp` 只能使用 Browse 已配对的浏览器以及用户授权或本会话创建的标签页；必须依据运行时可见的浏览器标识核对 `browserProfileRef`，并在页面中核对平台公开账号身份。不得猜测或切换 Profile，也不得使用桌面点击、Computer Use、CDP 或其他浏览器控制接口；页内坐标点击默认禁止，唯一的小红书封闭发布组件例外由 `xiaohongshu` 子技能限定，且不能改变传输通道。
-- `playwright-mcp` 先列出已授权标签，优先复用既有目标页。只有 `Welcome` / `connect` 时检查 MCP 实际启动配置和本次连接的授权状态。用户指定保留的目标标签尚未绑定时，在同一通道恢复原标签，必要时请用户在本次连接的选择页对该标签点 **Allow & select**。未指定保留标签且已确认目标 Profile 时，可以在同一已授权的 Bridge 上下文打开配置入口一次。
+- `playwright-mcp` 先列出已授权标签，核对实际执行器是否为配置的 Bridge / Chrome Profile。仅见 `Welcome`、`connect`、`about:blank`，或列表缺少用户指定保留的标签时，先核对实际启动模式、Profile 和连接状态。通过同一个长生命周期 MCP 客户端恢复原标签。需要用户点 **Allow & select** 时，保留发起授权的客户端与连接，等待回执后在该连接重新列出原标签。请求超时先在原连接复查一次，避免每个工具调用重启 Bridge 或重复发起授权。原连接已明确断开时才建立一次替代连接，并在记录里区分 `profile_route_missing`、等待授权和实际断线。未指定保留标签且已确认目标 Profile 时，可以在同一已授权的 Bridge 上下文打开配置入口一次。
 - 复用或接管后通过可见页面读取当前账号、handle 和平台身份。以 `profile_route_missing` 记录缺少有效授权的路由，以 `account_mismatch` 记录身份不符。已授权但页面读取超时或失败时，记录实际运行时错误，并按检查点做一次有界恢复。读到匹配的身份后才开始平台写操作。
 - 三种通道均要求目标 Profile 和已登录 Tab 可确认；Browse 无法把配对浏览器唯一映射到已验证的目标 Profile、无用户授权/本会话创建的目标 Tab，或页面身份不符时，返回 `profile_route_missing` / `account_mismatch`。不得创建未核验会话或在通道间静默回退。
 - `switchMethod: browse-mcp` 表示由 Browse MCP 使用已配对浏览器中的用户授权或本会话标签页，并逐次核对 Profile 与平台身份；`switchMethod: chrome-mcp` 表示 Chrome MCP 识别并接管既有 Tab；`switchMethod: playwright-mcp` 表示用户授权既有 Tab 后由 Playwright MCP Bridge 接管；`current-session` 只表示沿用当前已确认的单账号 Tab，不能用于同平台多账号无人值守路由。
