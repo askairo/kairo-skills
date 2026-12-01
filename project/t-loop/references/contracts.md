@@ -47,7 +47,7 @@ requiredStages / evidencePaths / returnFormat / nextOnSuccess / nextOnFailure
 
 未改动仓库也记录实际版本及 `changed=false`；不适用仓库明确 N/A。纯本地未提交改动用文件差异/摘要标识，仅满足允许本地验证的卡；不能声称存在远端提交或满足 PR 交付。
 
-`implementationSource` 如实记录实际执行面，例如宿主临时会话（`cursor` 等）、本机 CLI 名称或子 Agent 实例标识；不把临时子 Agent 冒充某个未启动的 CLI，也不因工具不同新增岗位。
+`implementationSource` 如实记录实际执行面，例如宿主临时会话（`cursor` 等）、本机 CLI 名称或子 Agent 实例标识；不把临时子 Agent 冒充某个未启动的 CLI，也不因工具不同新增岗位。某个执行面额度不足或不可用时，改记另一个已授权的临时会话或 CLI，不新增岗位，也不为此保留常驻实现角色。
 
 已启动的工人或会话在行动前先读本卡，以及当前已适用的用户/项目规则；若已安装 pstack 且其工人规则覆盖同一内容，读完那些即可满足本条，不把 pstack 当作硬依赖。
 
