@@ -49,6 +49,8 @@ requiredStages / evidencePaths / returnFormat / nextOnSuccess / nextOnFailure
 
 `implementationSource` 如实记录实际执行面，例如宿主临时会话（`cursor` 等）、本机 CLI 名称或子 Agent 实例标识；不把临时子 Agent 冒充某个未启动的 CLI，也不因工具不同新增岗位。
 
+已启动的工人或会话在行动前先读本卡，以及当前已适用的用户/项目规则；若已安装 pstack 且其工人规则覆盖同一内容，读完那些即可满足本条，不把 pstack 当作硬依赖。
+
 实现交付需要提交/PR 时，按项目约定使用 `card:<id>` 与 `impl:<source>` 标记；`source` 与 `implementationSource` 一致。commit 文案遵从现有任务技能/仓库约定。
 
 `requiredStages` 默认包含该项目实际需要的独立 CR、冒烟、独立验收；形式化验证或其他额外分析闸门仅在任务卡明确要求时写入，不能作为默认硬闸。
