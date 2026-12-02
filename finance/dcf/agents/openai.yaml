@@ -1,0 +1,4 @@
+interface:
+  display_name: "DCF 公司估值"
+  short_description: "基于可追溯财务数据建立现金流折现模型，比较情景与估值敏感性"
+  default_prompt: "使用 $dcf 分析这家公司的现金流折现估值，说明数据来源、关键假设和估值区间。"
