@@ -1,6 +1,6 @@
 ---
-name: cash-payback
-description: 分析公司现金及金融资产的可用性、净利润与自由现金流质量，计算当前价格对应的盈利倍数、现金流收益率和回本年限。Use for cash-adjusted earnings multiples, FCF yield and company payback analysis; use dcf for discounted intrinsic valuation.
+name: f-payback
+description: 分析公司现金及金融资产的可用性、净利润与自由现金流质量，计算当前价格对应的盈利倍数、现金流收益率和回本年限。Use for cash-adjusted earnings multiples, FCF yield and company payback analysis; use f-dcf for discounted intrinsic valuation.
 ---
 
 # 现金与回本分析
@@ -60,7 +60,7 @@ description: 分析公司现金及金融资产的可用性、净利润与自由�
 
 - 静态年限假设每年赚钱能力不变，不计折现，等价于价格／年度收益倍数。净利润年限是盈利倍数代理，不能宣称对应现金已经回收。
 - 若预测利润或现金流增长／衰退，按各年可归属现金逐年累计至覆盖成本，单独标记动态回收期。期间末首次覆盖时，可明确采用期末年数，或在假设现金均匀产生时插值。
-- 若用户要求折现回收期，逐年按要求回报率折现现金流再累计。预测期内不足覆盖时写“预测期内未回收”，不得把未出售的终值当作已收到的回款。完整内在价值和终值分析转用 `dcf`。
+- 若用户要求折现回收期，逐年按要求回报率折现现金流再累计。预测期内不足覆盖时写“预测期内未回收”，不得把未出售的终值当作已收到的回款。完整内在价值和终值分析转用 `f-dcf`。
 - 分母≤0时，不输出负回本年限；分子≤0时，不宣称免费或零年回本，先核验资产、索取权与持续亏损风险。利润和 FCF 差异较大时同时展示，不挑选更好看的年限。
 - 企业赚取现金并不等于分红，回本年限不是实际收款承诺。不能用“低于固定几年就合理”的通用阈值替代对持续性、增长、资本回报、风险和股东分配的判断。
 
@@ -78,7 +78,7 @@ description: 分析公司现金及金融资产的可用性、净利润与自由�
 
 ## 外部文档与交付
 
-唯一配置文件：`~/.agents/local-config/cash-payback/paths.yaml`。不读取工作目录、技能目录或旧配置作为回退。个人路径不得进入技能源码。
+唯一配置文件：`~/.agents/local-config/f-payback/paths.yaml`。不读取工作目录、技能目录或旧配置作为回退。个人路径不得进入技能源码。
 
 ```yaml
 version: 1

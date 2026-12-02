@@ -1,5 +1,5 @@
 ---
-name: dcf
+name: f-dcf
 description: 基于可追溯财务数据对公司进行现金流折现估值，建立预测、终值、情景和敏感性分析。Use for DCF valuation, implied expectations, and reviewing cash-flow models; not a general company-research or trading-execution skill.
 ---
 
@@ -51,7 +51,7 @@ description: 基于可追溯财务数据对公司进行现金流折现估值，�
 
 ### 外部文档配置
 
-唯一配置文件为 `~/.agents/local-config/dcf/paths.yaml`。不从工作目录、技能目录、旧配置或环境变量回退读取。机器路径只属于本地配置，不进入技能源码和 GitHub。
+唯一配置文件为 `~/.agents/local-config/f-dcf/paths.yaml`。不从工作目录、技能目录、旧配置或环境变量回退读取。机器路径只属于本地配置，不进入技能源码和 GitHub。
 
 ```yaml
 version: 1
