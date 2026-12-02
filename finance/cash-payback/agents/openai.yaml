@@ -1,0 +1,4 @@
+interface:
+  display_name: "现金与回本分析"
+  short_description: "核验公司现金、净利润和自由现金流，比较当前市值对应的收益率与回本年限"
+  default_prompt: "使用 $cash-payback 分析这家公司的现金质量、盈利与自由现金流，估算当前市值对应的回本年限。"
