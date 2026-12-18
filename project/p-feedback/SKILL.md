@@ -52,21 +52,12 @@ Read [references/configuration.md](references/configuration.md) whenever configu
 2. Resolve the configured project docs path and read any related feedback record. Read project-level decisions, risks, plans, or task records only when they affect attribution or the next action.
 3. For recurring observation, follow [references/observation-loop.md](references/observation-loop.md). Use a persisted target checkpoint and a small overlap window instead of rescanning an arbitrary long history. Query the selected source read-only and record the actual query, time range, result limit, first and last timestamps, and count when available. If the target exposes only selected log levels, record that fact and never infer anything from unavailable levels.
 4. Normalize and group entries by stable fingerprints such as operation, logger/class, exception type, provider, HTTP status, provider business code, and normalized message. Separate repeated failures from duplicate stack output and compare fingerprints with existing feedback records before calling a group new.
-5. Classify each meaningful group:
-   - expected business or provider rejection;
-   - caller data or contract problem;
-   - remote dependency failure;
-   - local system defect or resource problem;
-   - observability noise such as duplicate stacks, unsafe payloads, wrong level, or missing context.
-   Apply the disposition gate above: expected normal events with no material impact are closed, while unnecessary output becomes a proposed code-optimization item.
+5. Apply the disposition gate to each group. Distinguish caller errors, dependency failures, local defects and logging problems. Route by the observed impact.
 6. State the evidence, impact, confidence, likely owner, smallest safe next action, unresolved assumptions, and verification condition. Do not turn correlation into a proven cause. Give every feedback item a scope of `observability`, `functional`, or `both` so a logging fix is not mistaken for a root-cause fix.
 7. Create or update the feedback record using [references/feedback-record.md](references/feedback-record.md). Link related task records instead of copying their implementation history. Do not rewrite records for unchanged, non-actionable observations.
-8. Route work by responsibility:
-   - durable product, architecture, priority, or project-rule decisions -> `p-loop`;
-   - concrete code, configuration, or test changes -> `p-task`;
-   - build, deployment, or delivery changes -> `p-devops`.
+8. Route only the authorized follow-up using the ownership boundary above. Keep the verification condition attached to the same fingerprint.
 9. When monitoring continues, update the target checkpoint and notify only for a new fingerprint, a material change, a clear WARN-noise reduction opportunity, a release verification result, a blocker, or required user action. Apply notification deduplication and a cooldown to unchanged fingerprints and pending-release reminders.
-10. After a change reaches the target environment, repeat a comparable scoped query and update the record with before/after evidence. A code change, branch merge, or successful build alone is not production verification.
+10. Confirm which release served the affected operation. Compare equivalent windows, traffic and signal coverage against the recorded acceptance condition. For `both`, verify behavior and logging separately. Zero matches without evidence of relevant traffic and working telemetry leave the result `pending`. Record what would resolve it.
 
 ## Evidence and safety
 
@@ -90,7 +81,7 @@ When reducing WARN output, preserve expected client/provider rejections and enou
 
 ## Continued observation
 
-When the user asks to keep watching, use the available recurring monitoring mechanism and let `p-feedback` control the observation-to-verification loop. Reuse the same target and fingerprint, keep the last checkpoint outside static configuration, remain quiet while results are unchanged and non-actionable, and notify only for a meaningful change, verification result, failure, or required user action. Monitoring does not authorize deployment or production changes.
+Finish a one-time inspection after the requested window. For continued monitoring, use the available recurring mechanism within the requested scope and stop condition. If scheduling is unavailable, preserve the checkpoint and state what ran. Monitoring grants no deployment or production write access.
 
 ## Completion
 

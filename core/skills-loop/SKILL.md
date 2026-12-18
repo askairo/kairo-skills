@@ -1,213 +1,47 @@
 ---
 name: skills-loop
-description: 以源码仓库到 GitHub 再到 Agent 运行目录的闭环管理 skills，并强制统一 Agent 本地配置模型。Use whenever any skill is created, edited, optimized, upgraded, published, installed, updated, synced, repaired, or given machine-specific local configuration.
+description: 管理自有技能的创建、优化、发布、回装、修复及本机配置，安装或更新第三方技能。适用于技能本身的维护，普通业务任务按对应技能执行。
 ---
 
 # Skills Loop
 
-把 skills 的长期维护模型统一成：
+自有技能在本地源码仓库开发，经 GitHub 分发到 `~/.agents/skills/`。支持标准位置的 Agent 直接发现，其他客户端可用适配链接，避免私有副本。根据请求选择操作，单纯拉取、检查或配置不触发发布。
 
-```text
-本地 skills 源码仓库 -> GitHub -> ~/.agents/skills -> 支持标准的 Agent 直接发现 -> 反馈下一轮迭代
-```
+## 定位与范围
 
-## 核心原则
+- 使用本技能的 `scripts/sync.py`，下文命令相对技能目录。脚本按 `SKILL.md` 的 `name` 递归发现分组技能，也支持 `--path <package>/<skill>`。
+- 优先采用用户本次参数，再查本机配置、安装目录 `.skill-source.json` 和可发现的源码仓库，环境变量仅作兜底。任意工作区均可显式传 `--local-repo <absolute-local-skills-repo>`。核对仓库、分支、来源和未提交工作，避免把业务仓库当成技能源码。
+- 自有技能修改前核对上游版本，保留本地改动。第三方技能按指定来源安装或更新，只向用户维护且有权推送的仓库发布。
 
-- GitHub 是跨机器、跨 Agent 的分发源。
-- 本地源码仓库只用于开发和提交；具体路径来自配置、显式参数、已安装来源元数据或自动发现。
-- `~/.agents/skills` 是唯一的用户级运行时目录。支持 Agent Skills 标准的 Agent 直接发现该目录；不支持标准位置的客户端才使用适配链接，且链接不是统一模型成立的前提。Agent 私有目录不得保存另一份技能副本。
-- 源码仓库可以按包分组；脚本会递归发现 `SKILL.md`，并用 frontmatter 的 `name` 解析 skill。
-- 用户用自然语言表达意图，Agent 负责选择脚本命令。
-- 不依赖环境变量作为主要配置。优先级是：自然语言/显式参数 > 本地配置文件 > 已安装来源元数据 > 自动发现 > 环境变量兜底。
-- 多 Agent 环境下，默认安装到 `~/.agents/skills`；只有临时或隔离安装才显式传 `--agent-dir`。
+## 修改与验证
 
-## 触发规则
+修改触发描述、工作流、脚本或资源时，先按 `skill-creator` 的编写规范确定内容边界。保留会改变判断的约束，按需引用细节。用真实请求说明预期结果、不能改变的行为和检查方法。
 
-只要任务涉及 skill 的创建、修改、优化、升级、安装、同步、发布、回装、配置迁移、脚本修复、参考文档调整、触发描述调整、或运行目录与源码仓库一致性处理，就使用本技能流程化处理。不要等用户明确说“使用 skills-loop”才触发。
+- 在源码仓库修改。用 `skill-creator` 的 `scripts/quick_validate.py <skill-directory>` 检查结构，检查差异、引用和脚本语法。用代表性输入验证实际产物，涉及覆盖或外部操作时用隔离目录或安全演练验证重跑和失败行为。
+- `python scripts/sync.py publish-and-update --skill <name> --dry-run` 检查本地配置模型和 Python 语法，预览操作。实际发布执行 `py_compile`。预演不证明远端或安装目录已更新。
+- 发布前核对暂存区、目标技能、`.gitignore` 和待推送提交。脚本会提交已暂存内容并暂存 `.gitignore`，有无关改动时隔离处理。仅提交本次范围。
 
-如果任务只是普通业务代码开发、项目文档编写、或不涉及 skill 文件与 skill 生命周期，则不要使用本技能。
+## 分发与恢复
 
-## 与 skill-creator 协作
+常规自有技能迭代使用 `python scripts/sync.py publish-and-update --skill <name> --message "<change>"` 提交、推送并从 GitHub 回装。只发布时用 `publish`。多个技能同批交付可逐个校验后精确提交并推送一次，再逐个回装。
 
-当任务涉及新建 skill、修改 `SKILL.md` frontmatter/description、调整触发规则、增删 scripts/references/assets、或改变技能工作流时，先使用 `$skill-creator` 负责 skill 内容设计与编辑规范，再使用本技能完成生命周期闭环：
+| 请求 | `python scripts/sync.py` 后接参数 |
+| --- | --- |
+| 查看已安装来源 | `list` |
+| 安装或指定来源 | `install --repo <owner>/<repo> --path <package>/<skill> --ref <ref>`，也可按 `--skill <name>` 选择 |
+| 按已安装来源更新 | `update --skill <name>`，明确要求全部时用 `update-all` |
+| 清理备份 | `cleanup-backups --skill <name> --dry-run`，核对删除范围并获授权后再实际清理，省略 `--skill` 涵盖全部 |
 
-- 创建或重构 skill 时，按 `skill-creator` 的流程决定 `SKILL.md`、`scripts/`、`references/`、`assets/` 的内容边界。
-- 修改已有 skill 时，仍用 `skill-creator` 判断触发描述是否准确、上下文是否精简、资源是否必要。
-- 本技能不重复定义 skill authoring 规则；只负责源码仓库、GitHub、Agent 运行目录之间的发布、安装、更新、备份和一致性检查。
-- 发布前可以运行 `skill-creator` 的 `quick_validate.py` 和脚本语法检查，但这属于质量门禁，不替代 `skill-creator` 的设计职责。
+核对目标远端提交、安装来源和实际文件内容，比较时排除 `.skill-source.json` 与缓存。安装覆盖前的备份位于 `~/.agents/skill-backups/<name>/`。推送结果不明先查询远端，已推送但回装失败时只恢复安装和验证。报告已完成的阶段、差异和恢复位置，提醒新开会话加载更新的技能元信息。
 
-## Skill 配置边界
+## 本机配置约定
 
-创建或优化任何自有 skill 时，统一分离三类内容：
+`<AGENTS_HOME>` 固定为 `~/.agents`。自有技能的机器配置只读写 `~/.agents/local-config/<skill-or-domain>/<skill-defined-file>`。默认以技能名为作用域，明确共享的技能可用领域名。隔离运行可显式传 `--agent-dir`、`--config-dir`，不改变默认位置。
 
-- **Skill 规范**：工作流、配置 schema、目录结构、文件命名、允许值、默认规则和安全门禁。保存在 skill 源码中并通过 GitHub 分发。
-- **Agent 本地配置**：用户或机器特有、需要跨项目复用且不适合进入 Git 的运行数据，例如根路径、账号画像、内容风格、来源清单、环境映射和执行策略。
-- **凭证与会话**：密码、Cookie、令牌、恢复码和浏览器登录态。不要保存在普通 skill 配置中；使用 Agent 连接器、系统凭证库或受控会话。
+- 技能源声明文件名、结构、允许值、默认行为、路径拼接与不可关闭的安全检查。用户配置仅保存实际根路径、账号引用、风格、来源、环境映射或策略选择。凭证和登录态使用连接器、系统凭证库或受控会话。
+- 源码、示例和脚本默认值均用占位符，避免个人路径、仓库和真实账号。本机配置留在源码与安装目录之外。拒绝旧目录、点文件、多位置回退和旧文件名，不做双读或隐式迁移。发布校验失败时修正源码再验证。
 
-不要把 Skill 规范外包给本地配置。配置可以选择“使用哪个账号、风格、来源或策略”，但这些对象的字段、引用关系、合法值和不可关闭的门禁必须由 Skill 定义。
-
-不要在 `SKILL.md`、`references/` 或脚本默认值里写死个人机器路径、个人 GitHub 仓库、个人 Obsidian 路径和真实账号数据。示例使用 `<absolute-docs-root>`、`<local-skills-repo>`、`<agent-skills-dir>`、`<account-handle>`、`<owner>/<repo>` 等占位符。
-
-### Shared Agent Home
-
-`<AGENTS_HOME>` 表示用户级共享 Agent Skills 根目录，固定为 `~/.agents`。所有 Agent 都从此处读取同一份技能和技能本地配置。支持标准位置的 Agent 直接发现；其他客户端可用符号链接或目录联接适配。临时隔离运行可由命令显式覆盖，但不得成为新的默认位置。
-
-### 唯一本地配置模型
-
-所有自有 Skills 只允许使用：
-
-```text
-<AGENTS_HOME>/local-config/<skill-or-domain>/<skill-defined-config-file>
-```
-
-- 默认使用 skill 名作为作用域，例如 `local-config/p-task/`。
-- 多个 skills 明确共享同一领域配置时，使用领域名作为作用域，例如 `dialogue-refine` 和 `hexo-push` 共享 `local-config/blog/`。
-- 每个配置文件名、字段 schema、默认值和安全门禁都由对应 Skill 定义；JSON、YAML 等格式可以按其具体用途选用。
-- 本地配置不得放入源码仓库或已安装 Skill 目录，因为发布和回装不应覆盖用户配置。
-- 命令可以显式覆盖配置值或选择 Agent Home，但不得引入第二个配置文件位置。
-- 不读取、不迁移、不回退到旧目录、点文件、工作目录配置、Skill 目录配置或旧文件名。
-- 发现旧配置时视为待清理数据，不在代码中增加兼容分支。
-
-### 发布强制校验
-
-使用 `publish` 或 `publish-and-update` 发布自有 Skill 时，必须通过本地配置模型校验：
-
-- 包含本地配置读取或写入逻辑的 Skill，必须明确使用 `~/.agents/local-config`，并在 Skill 中声明配置文件名。
-- 出现旧式 local 文件、隐藏 JSON 点文件、通用用户配置目录或多位置候选回退时直接拒绝发布。
-- 优化已有 Skill 时先删除旧路径读取逻辑，再发布；不要做双读、迁移器或兼容期。
-
-路径配置示例：
-
-```yaml
-version: 1
-
-docs:
-  root: <absolute-docs-root>
-```
-
-技能内部再定义自己的结构，例如：
-
-```text
-p-bootstrap: <docs.root>/<project-name>/00-overview.md
-p-task: <docs.root>/<repo-name>/<prefix>-<id>.md
-```
-
-也就是说，`docs.root` 属于用户配置；`<project-name>`、`<repo-name>`、`00-overview.md`、`10-roadmap.md`、`<prefix>-<id>.md` 属于技能规范。
-
-## 常见高频场景：在任意工作目录触发技能迭代
-
-当你在业务仓库里优化 skill（而不是在 skills 源码仓库目录内）时，执行闭环应遵循：
-
-1. 自动识别并回到 skills 源码仓库；若无法识别，读取配置或要求用户提供源码仓库路径。
-2. 校验并提交目标 skill 变更。
-3. 推送到 GitHub。
-4. 从 GitHub 回装到当前 Agent skills 运行目录。
-5. 保留备份并提示重启会话验证。
-
-脚本已支持从任意目录触发 `publish-and-update`；若自动发现失败，再显式传 `--local-repo`。
-
-## 适用场景
-
-### 1. 维护自己的 skill
-
-当用户要求优化自己的某个 skill，例如 `hexo-push`：
-
-1. 修改本地源码仓库中的 skill：
-
-   ```text
-   <local-skills-repo>/<package>/<skill-name>
-   ```
-
-2. 验证：
-   - `SKILL.md` 可读且描述清楚
-   - 若改动涉及 skill 内容设计，先按 `skill-creator` 完成创建或修改
-   - 使用 `skill-creator` 的 `quick_validate.py` 校验目标 skill
-   - Python 脚本执行 `py_compile`
-   - 通过统一 Agent 本地配置模型校验
-   - 如果支持 dry-run，跑一次最小 dry-run
-   - 检查 git diff
-3. 提交并推送本地 skills 仓库。
-4. 再从 GitHub 拉取刚推送的 skill，覆盖当前 Agent 的运行时目录。
-5. 校验当前 Agent 目录下的文件与来源一致。
-6. 提醒用户重启 Agent 或开新会话加载最新 skill 元信息。
-
-脚本命令：
-
-```powershell
-python core\skills-loop\scripts\sync.py publish-and-update --skill hexo-push --message "feat: improve hexo push publishing flow"
-```
-
-### 2. 在另一个 Agent 环境安装或更新自己的 skill
-
-当用户切到另一台机器或另一个 Agent，只想从 GitHub 拉取：
-
-```powershell
-python core\skills-loop\scripts\sync.py install --repo <owner>/<repo> --skill hexo-push
-```
-
-如果本地已有同名 skill，会先备份到 `<AGENTS_HOME>/skill-backups/<skill-name>/` 再覆盖。备份不放在活动 `skills` 目录中，避免被 Agent 识别成重复 Skill。
-
-也可以使用显式包路径：
-
-```powershell
-python core\skills-loop\scripts\sync.py install --repo <owner>/<repo> --path content/blog/hexo-push
-```
-
-### 3. 更新已安装的 GitHub skill
-
-安装或更新后，脚本会在 skill 目录写入来源元数据：
-
-```text
-.skill-source.json
-```
-
-之后可以直接更新：
-
-```powershell
-python core\skills-loop\scripts\sync.py update --skill hexo-push
-```
-
-或更新全部带来源元数据的 skills：
-
-```powershell
-python core\skills-loop\scripts\sync.py update-all
-```
-
-清理安装/更新时自动生成的 `<AGENTS_HOME>/skill-backups/` 备份：
-
-```powershell
-python core\skills-loop\scripts\sync.py cleanup-backups
-```
-
-只清理某个 skill 的备份：
-
-```powershell
-python core\skills-loop\scripts\sync.py cleanup-backups --skill hexo-push
-```
-
-### 4. 安装第三方 skill
-
-第三方 GitHub 仓库也可以使用同样流程：
-
-```powershell
-python core\skills-loop\scripts\sync.py install --repo owner/repo --path path/to/skill --ref main
-```
-
-区别是：第三方仓库通常只能安装/更新，不能 publish，除非用户维护 fork 或拥有推送权限。
-
-## 配置文件
-
-`skills-loop` 自身也遵循 Agent 本地配置目录规范。首选配置文件为：
-
-```text
-<AGENTS_HOME>/local-config/skills-loop/config.json
-```
-
-配置优先级为：显式命令参数 > 首选 Agent 本地配置 > 已安装来源元数据 > 自动发现 > 环境变量兜底。
-
-只支持上述首选配置文件，不读取其他历史位置，也不提供旧命令别名。
-
-示例：
+本技能配置为 `~/.agents/local-config/skills-loop/config.json`，可用 `write-config --repo <owner>/<repo> --local-repo <absolute-local-skills-repo> --ref main` 生成。示例中的运行目录指向共享目录。
 
 ```json
 {
@@ -216,32 +50,4 @@ python core\skills-loop\scripts\sync.py install --repo owner/repo --path path/to
   "localRepoPath": "<absolute-local-skills-repo>",
   "agentSkillsDir": "<absolute-agent-skills-dir>"
 }
-```
-
-可以用脚本生成本地配置：
-
-```powershell
-python core\skills-loop\scripts\sync.py write-config --repo <owner>/<repo> --local-repo <absolute-local-skills-repo> --agent-dir ~/.agents/skills --config-dir ~/.agents
-```
-
-脚本默认从 `~/.agents/local-config/skills-loop/config.json` 读取配置；仅临时隔离目录需要传入 `--agent-dir` 或 `--config-dir`。
-
-## 常用命令
-
-列出当前 Agent 已安装 skills 和来源：
-
-```powershell
-python core\skills-loop\scripts\sync.py list
-```
-
-发布本地修改并更新当前 Agent：
-
-```powershell
-python core\skills-loop\scripts\sync.py publish-and-update --skill skills-loop --message "feat: improve skills loop workflow"
-```
-
-只发布本地仓库，不更新当前 Agent：
-
-```powershell
-python core\skills-loop\scripts\sync.py publish --skill skills-loop --message "feat: improve skills loop workflow"
 ```

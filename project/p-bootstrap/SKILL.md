@@ -1,105 +1,33 @@
 ---
 name: p-bootstrap
-description: Bootstrap a new project into an executable local workspace. Use when Codex needs to create or rename a GitHub repository, clone locally, set naming conventions, resolve the project docs root, or generate kickoff docs.
+description: Initialize a project workspace, GitHub repository or external kickoff documents. Use for project setup and repository naming before planning or implementation.
 ---
 
 # P Bootstrap
 
-## Overview
+交付用户指定的启动成果。只要文档时可直接生成，建仓、改名、克隆按本次范围执行。已有项目先核对身份与现状，保留已有工作。
 
-Use this skill to bootstrap a new project in a repeatable way, separating:
+## 仓库与工作区
 
-- code workspace (repo)
-- project-management docs under a configured root directory
+- 以用户指定名称为准，新名称可用小写 kebab-case。确认仓库归属与可见性，复用匹配的仓库和本地目录。改名后同步对应的 `origin`。
+- 从远端核对名称、可见性、默认分支和本地 `origin`。空仓库尚无提交时注明。远端操作结果不明时先查现状，避免重复创建。
 
-This workflow is for project initialization, not feature implementation.
+## 启动文档
 
-## Local Config
-
-Use local machine config for stable, user-specific documentation destinations. Keep these files outside project repos and treat them as private state.
-
-- Path config: `<CODEX_HOME>/local-config/p-bootstrap/paths.yaml`
-- Fallback path config: `<HOME>/.agents/local-config/p-bootstrap/paths.yaml`
-
-Recommended path config shape:
+本次指定的文档集合根目录优先，否则读 `~/.agents/local-config/p-bootstrap/paths.yaml`。缺失时询问集合根目录，确认作为默认值后保存。配置与规划都留在代码仓库外。
 
 ```yaml
 version: 1
-
 docs:
   root: <absolute-project-docs-root>
 ```
 
-- `docs.root` is the user-specific root that contains all kickoff project document folders, such as an Obsidian `03-req` directory.
-- The skill owns the internal structure under `docs.root`: create `<docs.root>/<project_name>/00-overview.md` and `<docs.root>/<project_name>/10-roadmap.md`.
-- Prefer configured paths over deriving a docs root from memory.
-- If no config exists and the user did not provide a docs root, ask the user for the docs root. After the user provides it, create or update the local path config before generating docs.
-
-## Workflow
-
-1. Capture kickoff input.
-   - Required: project name, one-line objective.
-   - Optional: GitHub visibility (`public`/`private`), local base directory, tech stack, docs root.
-
-2. Normalize naming.
-   - Prefer short lowercase kebab-case names (example: `envflow`).
-   - Keep GitHub repo name, local folder name, and `03-req` folder name consistent.
-
-3. Create or rename GitHub repository.
-   - If repository does not exist, create it.
-   - If user changed the project name, rename repository and sync local `origin`.
-
-4. Prepare local workspace.
-   - Clone repo under user-selected base directory.
-   - Verify git remote and default branch.
-
-5. Create project-management docs under the resolved docs directory.
-   - Resolve the docs root with this priority:
-     - Explicit user-provided docs root for the current request.
-     - Local path config from `<CODEX_HOME>/local-config/p-bootstrap/paths.yaml`.
-     - Local path config from `<HOME>/.agents/local-config/p-bootstrap/paths.yaml`.
-   - If the docs root cannot be resolved, pause and ask the user for it; then write it to the local path config.
-   - Create directory: `<docs-root>/<project-name>`
-   - Create:
-     - `00-overview.md` (project definition)
-     - `10-roadmap.md` (execution plan and verification tracking)
-
-6. Keep code repo clean.
-   - In project repo root, keep only code/config/runtime docs (for example `README.md`).
-   - Do not store project-management planning docs in code root when `03-req` is available.
-
-7. Confirm kickoff completeness.
-   - GitHub repo exists with correct name.
-   - Local directory exists with correct name.
-   - `<docs-root>/<project-name>/00-overview.md` exists.
-   - `<docs-root>/<project-name>/10-roadmap.md` exists.
-
-## Templates
-
-- Use `references/00-overview.template.md`
-- Use `references/10-roadmap.template.md`
-
-## Notes
-
-- This skill is intentionally generic; requirement details vary by project.
-- For implementation phases after kickoff, hand off to task-specific skills.
-
-## Script Helper
-
-Use `scripts/init_project_docs.ps1` to generate kickoff docs automatically:
+在 `<docs.root>/<project-name>/` 按 [总览](references/00-overview.template.md) 和 [路线图](references/10-roadmap.template.md) 创建缺失文件。可从技能目录执行以下脚本，按需传 `-Owner`、`-DocsRoot`，只有保存默认目录时加 `-SaveConfig`。
 
 ```powershell
-pwsh -File scripts/init_project_docs.ps1 \
-  -ProjectName envflow \
-  -Objective "Build a lightweight desktop environment switch tool" \
-  -RepoUrl "https://github.com/askairo/envflow" \
-  -LocalRepoPath "<absolute-local-repo-path>" \
-  -DocsRoot "<absolute-docs-root>" \
-  -SaveConfig
+pwsh -File scripts/init_project_docs.ps1 -ProjectName '<project-name>' -Objective '<user-outcome>' -RepoUrl '<repo-url>' -LocalRepoPath '<absolute-local-repo-path>'
 ```
 
-It creates/updates:
-- `<docs-root>/<project-name>/00-overview.md`
-- `<docs-root>/<project-name>/10-roadmap.md`
+脚本仅搭建骨架。回读两份文档，按已知事实补齐目标用户、范围、约束及首个里程碑的场景、预期行为和检查方法。未知项明确标为待确认，避免把示例或模板当成决策。已有内容与本次目标冲突时保留原文并指出差异。
 
-If neither local config nor explicit docs root is available, the script fails with a clear message instead of using a hard-coded docs path.
+交付时给出实际路径、已核对的结果及缺口。需要后续规划时将项目文档目录交给 `p-loop`，启动本身不授权实施。

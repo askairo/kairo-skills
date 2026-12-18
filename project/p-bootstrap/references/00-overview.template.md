@@ -1,34 +1,25 @@
 # 00-overview
 
-- project: `<project-name>`
+- project: `{{ProjectName}}`
 - status: `kickoff`
-- createdAt: `<YYYY-MM-DD>`
-- owner: `<owner>`
+- createdAt: `{{Date}}`
+- owner: `{{Owner}}`
 
 ## Objective
 
-<One-paragraph objective and expected user value.>
+{{Objective}}
 
 ## Scope
 
-- <In scope 1>
-- <In scope 2>
-- <Out of scope>
+- 目标用户与场景待确认
+- 交付范围与排除项待确认
 
 ## Repositories and Paths
 
-- GitHub: `<repo-url>`
-- Local Repo: `<local-path>`
-- Project Docs: `<03-req-path>`
+- GitHub: `{{RepoUrl}}`
+- Local Repo: `{{LocalRepoPath}}`
+- Project Docs: `{{ProjectDir}}`
 
 ## Architecture Direction
 
-- Platform: `<Windows first / cross-platform target>`
-- Runtime/Stack: `<Tauri/React/Rust/...>`
-- Key constraints: <security/perf/usability constraints>
-
-## Milestones
-
-1. <M1>
-2. <M2>
-3. <M3>
+平台、技术栈与不可改变的约束待确认。

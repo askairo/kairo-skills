@@ -1,27 +1,17 @@
 # 10-roadmap
 
-## Execution Checklist
+## First milestone
 
-- [ ] P1 <first meaningful milestone>
-- [ ] P2 <second milestone>
-- [ ] P3 <third milestone>
+项目目标见 [总览](00-overview.md)。首个可独立验收的交付物待确认。
 
-## Verification Plan
-
-- [ ] Build/compile check
-- [ ] Core functional path test
-- [ ] Regression sanity checks
-
-## Change Log
-
-- `<YYYY-MM-DD>`: kickoff created.
+| 输入或场景 | 预期可观察结果 | 检查方法与证据位置 | 状态 |
+| --- | --- | --- | --- |
+| 待确认 | 待确认 | 待确认 | 未验证 |
 
 ## Risks and Decisions
 
-- Risk: <risk-1>
-- Decision: <decision-1>
+影响首个里程碑的依赖和未决事项待核对。
 
-## Next Actions
+## Change Log
 
-1. <next action 1>
-2. <next action 2>
+- {{Date}} 初始化项目文档。

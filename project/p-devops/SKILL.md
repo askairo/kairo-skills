@@ -50,7 +50,7 @@ If a value affects routing, credentials, data, or production safety and cannot b
 3. **Webhook**
    - Configure a push-only webhook for the selected branch when the provider supports branch filtering; otherwise rely on the Jenkins branch filter.
    - Use the job's final name in the webhook target after any rename.
-   - Verify the provider delivery response is HTTP 200 and that Jenkins creates a build. A successful HTTP response without a Jenkins build is not a complete success.
+   - Trace the provider delivery to the Jenkins trigger and checked-out SHA. Check branch exclusion from the filter or existing delivery history. A manual build tests the pipeline but leaves webhook triggering unverified.
    - Keep webhook secret validation symmetric: either configure the same secret on both sides or use the existing working server convention. Do not silently disable validation on a production endpoint.
 
 4. **Build and deployment**
@@ -60,9 +60,8 @@ If a value affects routing, credentials, data, or production safety and cannot b
    - Replace only the target service container, preserve the previous image tag when possible, and make rollback information visible.
 
 5. **Verification and notification**
-   - Verify build result, deployed image/container, host-port reachability, and the service health endpoint. Check dependencies reported by health if available.
-   - Send success or failure through the existing Jenkins notifier. Include job, build number, branch, commit, environment, deployment target, and health result; redact credentials and tokens.
-   - Report the complete chain, including any manual step, rejected webhook, skipped branch, or unverified notification.
+   - Verify the running artifact or image digest against the build for that SHA. Probe the intended host port and health endpoint, including dependencies where available. A healthy previous version leaves deployment unverified.
+   - For authorized notifications, verify the existing Jenkins notifier separately. Record delivery evidence or the limit of what was observed. A notifier failure alone must not replay deployment.
 
 ## Safety boundaries
 
@@ -70,7 +69,7 @@ If a value affects routing, credentials, data, or production safety and cannot b
 - Do not delete or stop an unrelated job/container. Before replacing a target container, verify its exact name and image.
 - Do not treat a copied pipeline as correct until its repository URL, branch, ports, runtime paths, credentials references, notifier, and health check are verified.
 - If deployment fails, diagnose logs and configuration first. Apply a code or pipeline fix only when it is within the user's requested deployment scope, then rebuild and re-verify.
-- Stop after repeated external failures or when a required choice changes the target environment; report the exact blocker and the safest next action.
+- Before retrying a timeout, reconcile queued/running builds and the live version. Resume from the failed stage when safe. Stop if a retry could duplicate an unresolved deployment, the target changes, or no new evidence supports another attempt.
 
 ## Supporting references
 
@@ -78,14 +77,6 @@ If a value affects routing, credentials, data, or production safety and cannot b
 - Read [references/webhook-providers.md](references/webhook-providers.md) when configuring or troubleshooting GitLab/Gogs/GitHub-compatible webhook delivery.
 - Read [references/notifications.md](references/notifications.md) when configuring DingTalk, WeCom, Slack, or another Jenkins notification channel.
 
-## Final report
+## Handoff
 
-Always provide:
-
-- repository and branch;
-- Jenkins job name and URL;
-- webhook target and delivery result, without secret values;
-- build number, commit, image/artifact, and deployment target;
-- host port, health endpoint, and verification result;
-- notification result;
-- remaining risks or manual follow-up.
+For the requested stages, link the repository and branch, redacted delivery result, job/build URL, SHA, running version, target and health response. Distinguish configured, observed and unverified stages, including notification delivery. Identify the first missing proof and the safe recovery point.

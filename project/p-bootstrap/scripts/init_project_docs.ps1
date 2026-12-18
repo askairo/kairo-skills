@@ -1,192 +1,68 @@
 param(
-  [Parameter(Mandatory=$true)][string]$ProjectName,
-  [Parameter(Mandatory=$true)][string]$Objective,
-  [Parameter(Mandatory=$true)][string]$RepoUrl,
-  [Parameter(Mandatory=$true)][string]$LocalRepoPath,
-  [Parameter(Mandatory=$false)][string]$Owner = "askairo",
-  [Parameter(Mandatory=$false)][string]$DocsRoot = "",
-  [Parameter(Mandatory=$false)][string]$ConfigPath = "",
-  [Parameter(Mandatory=$false)][switch]$SaveConfig
+  [Parameter(Mandatory)][string]$ProjectName,
+  [Parameter(Mandatory)][string]$Objective,
+  [Parameter(Mandatory)][string]$RepoUrl,
+  [Parameter(Mandatory)][string]$LocalRepoPath,
+  [string]$Owner = '待确认',
+  [string]$DocsRoot = '',
+  [string]$ConfigPath = '',
+  [switch]$SaveConfig
 )
 
-function Get-DefaultConfigPath {
-  $userProfile = [Environment]::GetFolderPath('UserProfile')
-  return (Join-Path $userProfile ".agents\local-config\p-bootstrap\paths.yaml")
+$ErrorActionPreference = 'Stop'
+if ($ProjectName -match '[/\\]' -or $ProjectName.Trim() -in @('', '.', '..') -or
+    $ProjectName.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
+  throw 'ProjectName must be a single directory name.'
 }
-
-function Resolve-ExistingConfigPath {
-  param([string]$ExplicitPath)
-
-  if ($ExplicitPath -and (Test-Path -LiteralPath $ExplicitPath)) {
-    return $ExplicitPath
-  }
-
-  $userProfile = [Environment]::GetFolderPath('UserProfile')
-  $candidates = @((Join-Path $userProfile ".agents\local-config\p-bootstrap\paths.yaml"))
-
-  foreach ($candidate in $candidates) {
-    if ($candidate -and (Test-Path -LiteralPath $candidate)) {
-      return $candidate
+if (!$ConfigPath) {
+  $ConfigPath = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.agents/local-config/p-bootstrap/paths.yaml'
+}
+if ($SaveConfig -and !$DocsRoot) { throw 'Cannot save config without -DocsRoot.' }
+if (!$DocsRoot -and (Test-Path -LiteralPath $ConfigPath)) {
+  foreach ($line in Get-Content -LiteralPath $ConfigPath) {
+    if ($line -match '^\s*root:\s*(.+?)\s*$') {
+      $DocsRoot = $Matches[1].Trim('"').Trim("'").Replace("''", "'")
+      break
     }
   }
-
-  return ""
 }
-
-function Get-ConfigValue {
-  param(
-    [Parameter(Mandatory=$true)][string]$Path,
-    [Parameter(Mandatory=$true)][string]$Key
-  )
-
-  if (-not (Test-Path -LiteralPath $Path)) {
-    return ""
-  }
-
-  $pattern = "^\s*$([regex]::Escape($Key))\s*:\s*(.+?)\s*$"
-  foreach ($line in Get-Content -LiteralPath $Path) {
-    if ($line -match $pattern) {
-      return $Matches[1].Trim().Trim('"').Trim("'")
-    }
-  }
-
-  return ""
+if (!$DocsRoot -or ![IO.Path]::IsPathFullyQualified($DocsRoot)) {
+  throw 'Provide an absolute -DocsRoot or configure docs.root.'
 }
-
-function Write-PathConfig {
-  param(
-    [Parameter(Mandatory=$true)][string]$Path,
-    [Parameter(Mandatory=$true)][string]$DocsRoot
-  )
-
-  $configDir = Split-Path -Parent $Path
-  New-Item -ItemType Directory -Force -Path $configDir | Out-Null
-
-  $content = @"
-version: 1
-
-docs:
-  root: $DocsRoot
-"@
-
-  Set-Content -Path $Path -Value $content -Encoding UTF8
-}
-
-function Resolve-DocsDirectory {
-  param(
-    [string]$ProjectName,
-    [string]$DocsRoot,
-    [string]$ConfigPath
-  )
-
-  $resolvedConfigPath = Resolve-ExistingConfigPath -ExplicitPath $ConfigPath
-  $configuredDocsRoot = ""
-
-  if ($resolvedConfigPath) {
-    $configuredDocsRoot = Get-ConfigValue -Path $resolvedConfigPath -Key "root"
-  }
-
-  $effectiveDocsRoot = if ($DocsRoot) { $DocsRoot } elseif ($configuredDocsRoot) { $configuredDocsRoot } else { "" }
-
-  if (-not $effectiveDocsRoot) {
-    throw "Docs root is not configured. Provide -DocsRoot, then rerun with -SaveConfig to persist it."
-  }
-
-  return (Join-Path $effectiveDocsRoot $ProjectName)
-}
-
+$projectDir = Join-Path $DocsRoot $ProjectName
+[IO.Directory]::CreateDirectory($projectDir) | Out-Null
 if ($SaveConfig) {
-  $targetConfigPath = if ($ConfigPath) { $ConfigPath } else { Get-DefaultConfigPath }
-
-  if (-not $DocsRoot) {
-    throw "Cannot save config without -DocsRoot."
-  }
-
-  Write-PathConfig -Path $targetConfigPath -DocsRoot $DocsRoot
-  Write-Host "Saved config: $targetConfigPath"
+  [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ConfigPath))) | Out-Null
+  $quotedRoot = $DocsRoot.Replace("'", "''")
+  Set-Content -LiteralPath $ConfigPath -Value "version: 1`ndocs:`n  root: '$quotedRoot'" -Encoding utf8
 }
 
-$today = Get-Date -Format "yyyy-MM-dd"
-$projectDir = Resolve-DocsDirectory `
-  -ProjectName $ProjectName `
-  -DocsRoot $DocsRoot `
-  -ConfigPath $ConfigPath
-New-Item -ItemType Directory -Force -Path $projectDir | Out-Null
-
-$overviewPath = Join-Path $projectDir "00-overview.md"
-$roadmapPath = Join-Path $projectDir "10-roadmap.md"
-
-$overview = @"
-# 00-overview
-
-- project: `$ProjectName`
-- status: `kickoff`
-- createdAt: `$today`
-- owner: `$Owner`
-
-## Objective
-
-$Objective
-
-## Scope
-
-- In scope: desktop environment switch (Windows first)
-- In scope: variables orchestration (and optional hosts integration)
-- Out of scope: full cloud control plane in MVP
-
-## Repositories and Paths
-
-- GitHub: `$RepoUrl`
-- Local Repo: `$LocalRepoPath`
-- Project Docs: `$projectDir`
-
-## Architecture Direction
-
-- Platform: Windows first, then macOS/Linux
-- Runtime/Stack: Tauri + React + Rust
-- Key constraints: lightweight, secure handling of secrets, reproducible switching
-
-## Milestones
-
-1. MVP desktop switching loop available
-2. Security and observability hardening
-3. Cross-platform expansion
-"@
-
-$roadmap = @"
-# 10-roadmap
-
-## Execution Checklist
-
-- [ ] P1 Apply model upgrade: session/persistent modes
-- [ ] P2 Result observability: before/after + status detail
-- [ ] P3 Hook support: post-switch commands
-- [ ] P4 UX hardening: error handling + current env indicator
-- [ ] P5 Verification: build + functional switching checks
-
-## Verification Plan
-
-- [ ] `npm run build`
-- [ ] `cargo check` (tauri backend)
-- [ ] Manual apply flow for `dev` / `sit`
-
-## Change Log
-
-- `$today`: kickoff docs generated by `p-bootstrap` script.
-
-## Risks and Decisions
-
-- Risk: environment drift across shells/processes
-- Decision: keep project-management docs outside the code repo.
-
-## Next Actions
-
-1. Fill concrete milestone acceptance criteria
-2. Execute P1 and record verification evidence
-"@
-
-Set-Content -Path $overviewPath -Value $overview -Encoding UTF8
-Set-Content -Path $roadmapPath -Value $roadmap -Encoding UTF8
-
-Write-Host "Generated: $overviewPath"
-Write-Host "Generated: $roadmapPath"
+$values = @{
+  ProjectName = $ProjectName
+  Objective = $Objective
+  RepoUrl = $RepoUrl
+  LocalRepoPath = $LocalRepoPath
+  Owner = $Owner
+  ProjectDir = $projectDir
+  Date = Get-Date -Format 'yyyy-MM-dd'
+}
+foreach ($name in '00-overview', '10-roadmap') {
+  $path = Join-Path $projectDir "$name.md"
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    Write-Host "Preserved: $path"
+    continue
+  }
+  $template = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot "../references/$name.template.md")
+  $text = [regex]::Replace($template, '{{(\w+)}}', {
+    param($token)
+    $key = $token.Groups[1].Value
+    if (!$values.ContainsKey($key)) { throw "Unknown template field: $key" }
+    $values[$key]
+  })
+  $stream = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+  try {
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $stream.Write($bytes, 0, $bytes.Length)
+  } finally { $stream.Dispose() }
+  Write-Host "Generated: $path"
+}

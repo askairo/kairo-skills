@@ -15,7 +15,7 @@ overlap
 lastNotifiedFingerprint and lastNotifiedAt
 ```
 
-For a first run, use a bounded initial window. For later runs, query from `lastCheckedAt - overlap` to the current time. Keep the overlap small enough to avoid repeated large scans and large enough to tolerate ingestion delay. Advance the checkpoint only after the query result has been read successfully.
+For a first run, use a bounded initial window. For later runs, query from `lastCheckedAt - overlap` to the current time. Keep the overlap small enough to avoid repeated large scans and large enough to tolerate ingestion delay. Advance `lastCheckedAt` only through the contiguous interval covered by all required passes and saved results. For truncated pages, paginate or split the window. If coverage remains incomplete, retain the last safe cursor and record the gap for resumption.
 
 Do not use a dashboard's currently selected long time range as the recurring cursor. A visible query page is evidence of one query, not proof that the complete observation plan ran.
 
