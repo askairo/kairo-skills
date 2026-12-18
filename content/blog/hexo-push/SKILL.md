@@ -83,7 +83,7 @@ python <agent-skills-dir>\hexo-push\scripts\publish.py `
 - `--dry-run`：生成并打印发布内容，不写文件、不 git、不 deploy。
 - `--skip-git`：只写入文件，不提交推送。
 - `--skip-deploy`：提交推送源码，但不执行 Hexo deploy。
-- `--deploy-retries <n>`：Hexo deploy 失败时重试次数，默认 2。
+- `--deploy-retries <n>` 指部署总尝试次数，默认 1。仅在确认部署可安全重复时显式提高。
 
 部署时优先使用 `<blogRoot>/node_modules/.bin/hexo.cmd`（Windows）或本地 `hexo`，再回退到系统 PATH。找不到 CLI 或部署失败时必须返回失败，不能把未部署报告为成功。
 
@@ -143,10 +143,10 @@ created: "2026-04-02"
 
 ## 去重机制
 
-发布前扫描 `source/_posts/` 下已发布文章，排除 `Clippings`：
+仅将 `source/_posts/<yyyy>/<yyyyMMdd>.md` 视为发布记录。预演并核对计划更新和删除的路径，保留原始对话、剪藏与加工稿。
 
-1. 优先按 `source` URL 匹配。
-2. 其次按 `title` 匹配。
+1. 双方都有 `source` 时按 URL 匹配，来源不同的同名文章独立保留。
+2. 一方缺少来源时按标题匹配。多条候选存在不同来源或内容冲突时，先消除歧义再执行。
 3. 如果找到多篇重复文章，保留最早发布的一篇，删除其他重复文章。
 4. 更新文章使用 `update:` commit 前缀，新文章使用 `add:` commit 前缀。
 
@@ -159,7 +159,7 @@ created: "2026-04-02"
 - `tags` 是否完整保留用户确认结果。
 - `git commit` 和 `git push` 是否成功。
 - Git 提交是否只包含本次文章及明确删除的重复文件，不能使用 `git add .` 纳入无关修改。
-- `hexo deploy` 是否成功；若网络重置或超时，脚本会自动重试，仍失败时说明手动命令。
+- 分别核对远端提交、部署结果和线上文章。能访问站点时核对标题与本次变更片段，无法验证时明确缺口。推送或部署中断先查远端状态，只恢复未完成步骤，保留加工稿。
 
 ## 注意事项
 

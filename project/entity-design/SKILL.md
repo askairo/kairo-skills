@@ -44,7 +44,7 @@ Read requirements from these sources, in this order:
 1. The current conversation, especially user clarifications and corrections.
 2. The Axhub/prototype/requirement page currently opened in Chrome, including page tree, visible screens, interaction notes, and exported `data.js` when available.
 3. Other explicit requirement sources provided by the user, such as Figma-like prototypes, screenshots, PRDs, ZenTao stories, DingTalk docs, or pasted text.
-4. Existing project context, such as `AGENTS.md`, `CLAUDE.md`, existing entity/table examples, module code, workflow conventions, attachment conventions, and naming patterns.
+4. Existing project context, such as `AGENTS.md`, existing entity/table examples, module code, workflow conventions, attachment conventions, and naming patterns.
 5. Existing design outputs, especially the current Alidocs/DingTalk spreadsheet sheets, SQL-template sheets, database docs, or previously generated field lists.
 
 Read table/form templates from these sources:
@@ -72,7 +72,7 @@ Output destinations:
 
 1. Collect context.
    - Read prototype links, PRD links, screenshots, existing table/design links, module prefix, and user clarifications.
-   - Read local project rules first when available (`AGENTS.md`, `CLAUDE.md`, existing module code, existing table/entity examples).
+   - Read applicable `AGENTS.md` and related module, table and entity examples.
    - If the requirement source or output path needs machine-local state, read `<AGENTS_HOME>/local-config/entity-design/auth-sites.yaml` and `<AGENTS_HOME>/local-config/entity-design/paths.yaml` first.
    - Identify whether the task is to generate entities, review existing designs, or update an external document.
 
@@ -99,6 +99,7 @@ Output destinations:
    - Do not add attachment ID collections when the project has a common attachment model keyed by business id/model.
 
 5. Review before writing.
+   - Walk a representative record through its lifecycle and a relevant exception such as cancellation or a master-data change. Check which fields reproduce the historical view, what can be recomputed and which invalid transitions or duplicate details the design prevents. Flag unresolved business choices before treating them as constraints.
    - Compare prototype fields against proposed/current entity fields.
    - Mark each prototype field as stored, derived, common field, workflow/system-provided, attachment-provided, or intentionally omitted.
    - Flag redundant fields: duplicated approval records, attachment ID collections, display-only joined names, calculated ratios, and duplicated statuses.

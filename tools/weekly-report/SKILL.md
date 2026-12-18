@@ -60,9 +60,9 @@ Use report mode when the user asks to write, update, or regenerate a weekly repo
 5. Use the primary source result as authoritative for task identity, completion, assignee, and source status. If the primary source is unavailable, use the configured fallback order and clearly note the limitation; never claim that a fallback list is a complete authoritative task list.
 6. Load task-inbox entries for the target week, current user links, no-link work notes, and screenshots. Merge duplicates instead of counting the same task twice.
 7. Compare normalized task IDs/URLs/titles with the previous weekly reports before choosing status wording.
-8. Draft and insert the new report above the previous newest report. Keep the existing heading style and do not create a separate final report file.
-9. Mark included inbox entries with the report date or reported marker without deleting their source data.
-10. Reopen the top 40-80 lines and verify task coverage, numbering, status wording, and exact conformance to the configured template.
+8. Locate the target week by date. Update its existing section in place or insert a missing week in chronological order. Preserve unrelated weeks, manual edits and the configured template.
+9. Reopen the entire target section through the next week heading or EOF. Reconcile every included task with the source set, check for duplicates, and verify numbering, status wording and template conformance.
+10. Only then mark verified inbox entries as reported, preserving source data. If marking fails, reconcile the saved section on resume and apply only missing markers.
 
 ## Source adapter contract
 

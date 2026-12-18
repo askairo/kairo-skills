@@ -17,7 +17,7 @@ description: X / Twitter 平台策略与发布子技能：对已核验内容资�
 ## Read references
 
 - 增长策略与推荐机制：读取 [x-growth.md](references/x-growth.md)
-- 通用来源评分：需要评分或核验时读取 [source-quality.md](../../media/media-ops/references/source-quality.md)
+- 通用来源评分按 `media-ops` 的技能目录读取 `references/source-quality.md`。安装位置为 `~/.agents/skills/media-ops/`，源码位置为 `content/media/media-ops/`。
 - 浏览器发布：所有 Chrome 页面读取、输入、媒体上传、编辑、发布、结果核验和 Tab 清理统一使用本轮已声明的 Browse MCP、Chrome MCP/browser-client 或 Playwright MCP Bridge 通道。Browse 仅操作已配对浏览器中用户授权或本会话创建的标签页，并须核对 `browserProfileRef` 和页面公开账号身份；所选通道必须明确支持本轮所需操作，尤其上传。Chrome MCP 在旧运行时使用 `claimTab`；新版运行时若 Unified Computer Use 暴露 `family: chrome`、`type: extension` browser，则用 `cua.getState()` 找到该 browser、再以 `cua.getTab(...)` 接管 X Tab，这仍是 Chrome Plugin 通道，不是 Computer Use 回退。不得改用 `cua.getApp("Google Chrome")`、原生窗口、桌面坐标、controlled-browser-session 或 CDP，也不得在通道间静默回退。旧版独立工具名不存在但 Chrome extension browser 和 X Tab 可见时，不能返回 `profile_route_missing`。`reviewed` 模式在最终动作前等待用户确认；有效 `unattended` 模式由已触发的自动化任务直接执行，不再次请求逐条确认，但仍必须完成账号、来源、事实、版权、重复、媒体和成功结果核验。
 
 ## Adapt content
@@ -52,6 +52,6 @@ description: X / Twitter 平台策略与发布子技能：对已核验内容资�
    对 Premium 图文长文，额外确认：页面确实是文章编辑器；标题、正文段落没有多余空白 block；媒体不是仅存在于本地的 `blob:` 预览；如更换媒体，编辑媒体窗口已点击“应用”；预览或重新打开草稿能看到已保存媒体；正文仍保留来源链接。
 4. 最终发布按钮只点击一次，等待明确成功提示、帖子 URL 或时间线新内容；遇到挑战页或不明确结果停止，不重试。
 5. X 引用帖必须确认引用的是预期原帖，且原帖媒体在编辑器中仍显示；不得重复上传同一官方媒体。
-6. 发布后核验时间线或帖子详情：Premium 文章页应显示更新后的正文、作者、可见来源 URL 或来源卡片，以及文章媒体链接；若用户要求配图但文章页没有新的媒体链接，不要默认为发布正确，应停止并报告并回到草稿补媒体。
+6. 发布后核验时间线或帖子详情：Premium 文章页应显示更新后的正文、作者、可见来源 URL 或来源卡片，以及文章媒体链接；若发布页缺少要求的配图，记录已发生的发布和缺失项。只读复核原 URL，撤回或重新发布须在已授权的修订范围内进行，避免另建重复帖。
 
 将最终状态、帖子 URL 和指标交给 `media-ops` 完成外部记录回写；回写成功后由 `media-ops` 按统一清理规则关闭本次运行创建的临时 Tab。结果不明确时保留必要的结果页，不得先关页再报告。

@@ -377,10 +377,12 @@ def find_existing_posts(posts_dir: Path, title: str, source: str) -> tuple[Path 
         return None, []
 
     matched_files = []
+    matched_sources = set()
     title_cleaned = clean_unicode_chars(title)
 
     for md_file in posts_dir.rglob('*.md'):
-        if 'Clippings' in md_file.parts:
+        if (md_file.parent.parent != posts_dir or not re.fullmatch(r'\d{8}', md_file.stem)
+                or md_file.parent.name != md_file.stem[:4] or md_file.is_symlink() or md_file.parent.is_symlink()):
             continue
 
         try:
@@ -391,19 +393,23 @@ def find_existing_posts(posts_dir: Path, title: str, source: str) -> tuple[Path 
             old_title_cleaned = clean_unicode_chars(old_title)
 
             is_match = False
-            if source and old_source and source == old_source:
-                is_match = True
+            if source and old_source:
+                is_match = source == old_source
             elif title_cleaned and old_title_cleaned and title_cleaned == old_title_cleaned:
                 is_match = True
 
             if is_match:
-                matched_files.append((md_file, md_file.stat().st_mtime))
+                if old_source:
+                    matched_sources.add(old_source)
+                matched_files.append((md_file, md_file.stem))
         except Exception:
             continue
 
     if not matched_files:
         return None, []
 
+    if len(matched_sources) > 1:
+        raise ValueError('同名文章对应多个来源，请明确目标来源后重试')
     matched_files.sort(key=lambda x: x[1])
     earliest = matched_files[0][0]
     duplicates = [f[0] for f in matched_files[1:]]
@@ -418,8 +424,9 @@ def get_output_filename(posts_path: Path, now: datetime | None = None) -> tuple[
 
     while True:
         output_dir = posts_path / current_date.strftime('%Y')
-        output_dir.mkdir(exist_ok=True)
         output_path = output_dir / (current_date.strftime('%Y%m%d') + '.md')
+        if output_dir.is_symlink() or output_path.is_symlink():
+            raise ValueError('Refusing to write through a symlink in posts directory')
         if not output_path.exists():
             return output_path, datetime.combine(current_date, now.time())
         current_date += timedelta(days=1)
@@ -480,7 +487,7 @@ def resolve_blog_root(options: dict, config: dict) -> tuple[Path, str]:
     if options['blog_root']:
         return validate_blog_root(Path(options['blog_root'])), 'command line argument --blog-root'
 
-    configured = config.get('blogRoot') or config.get('blog_root')
+    configured = config.get('blogRoot')
     if configured:
         return validate_blog_root(Path(configured)), 'config file blogRoot'
 
@@ -522,7 +529,7 @@ def parse_args(argv: list[str]) -> tuple[dict, list[str]]:
         'tags_file': '',
         'content_file': '',
         'dry_run': False,
-        'deploy_retries': 2,
+        'deploy_retries': 1,
         'skip_deploy': False,
         'skip_git': False,
         'blog_root': '',
@@ -644,6 +651,8 @@ def main():
     clippings_path, path_source = resolve_clippings_dir(blog_root)
     clippings_dir = str(clippings_path)
 
+    if options['save_config'] and options['dry_run']:
+        raise ValueError('--dry-run cannot save configuration')
     if options['save_config']:
         if not agent_home:
             raise ValueError("无法确定 Agent Home，请显式传入 --agent-home")
@@ -706,15 +715,8 @@ def main():
             match_by = 'source URL' if source else 'title'
             print(f"  [INFO] Found existing post by {match_by}: {output_file.name}")
             print("  [INFO] Will update existing file instead of creating new one")
-            if duplicate_files:
-                print(f"  [INFO] Found {len(duplicate_files)} duplicate post(s), removing...")
-                for dup_file in duplicate_files:
-                    try:
-                        if not options['dry_run']:
-                            dup_file.unlink()
-                        print(f"    [DELETED] {dup_file.name}")
-                    except Exception as e:
-                        print(f"    [WARN] Failed to delete {dup_file.name}: {e}")
+            for dup_file in duplicate_files:
+                print(f"  [PLAN] Remove duplicate: {dup_file}")
             target_date = datetime.combine(datetime.strptime(output_file.stem, '%Y%m%d').date(), now.time())
         else:
             output_file, target_date = get_output_filename(posts_path, now)
@@ -742,7 +744,11 @@ def main():
             print(hexo_content)
             return
 
+        output_file.parent.mkdir(exist_ok=True)
         output_file.write_text(hexo_content, encoding='utf-8', newline='\n')
+        for dup_file in duplicate_files:
+            dup_file.unlink()
+            print(f"  [DELETED] {dup_file}")
         print(f"  [OK] File {'updated' if is_update else 'generated'}")
 
         if options['skip_git']:
@@ -760,15 +766,18 @@ def main():
             commit_prefix = 'update' if is_update else 'add'
             commit_msg = f"{commit_prefix}: {metadata.get('title', 'New post')[:50]}"
             rc, out, err = run_command(
-                ['git', 'commit', '--only', '-m', commit_msg, '--', *relative_files],
-                cwd=str(blog_root),
-            )
-            if rc != 0:
-                if 'nothing to commit' in err.lower() or 'nothing to commit' in out.lower():
-                    print("  [INFO] Nothing to commit")
-                else:
-                    print(f"  [WARN] git commit: {err}")
+                ['git', 'diff', '--cached', '--quiet', '--', *relative_files], cwd=str(blog_root))
+            if rc == 0:
+                print('  [INFO] Article already matches HEAD')
             else:
+                if rc != 1:
+                    raise RuntimeError(f'git diff failed: {err or out}')
+                rc, out, err = run_command(
+                    ['git', 'commit', '--only', '-m', commit_msg, '--', *relative_files],
+                    cwd=str(blog_root),
+                )
+                if rc != 0:
+                    raise RuntimeError(f'git commit failed: {err or out}')
                 print(f"  [OK] git commit: {commit_msg}")
 
             rc, out, err = run_command(['git', 'push'], cwd=str(blog_root))

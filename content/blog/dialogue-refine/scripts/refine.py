@@ -7,7 +7,6 @@ Dialogue Refine - AI 对话文章提炼工具
 
 import sys
 import re
-import subprocess
 import tempfile
 import json
 from datetime import datetime, timedelta
@@ -88,7 +87,7 @@ def resolve_blog_root(args, config: dict) -> tuple[Path, str]:
     if args.blog_root:
         return validate_blog_root(Path(args.blog_root)), 'command line argument --blog-root'
 
-    configured = config.get('blogRoot') or config.get('blog_root')
+    configured = config.get('blogRoot')
     if configured:
         return validate_blog_root(Path(configured)), 'config file blogRoot'
 
@@ -329,8 +328,9 @@ def main():
     """主函数"""
     import argparse
     
-    parser = argparse.ArgumentParser(description='将 AI 对话内容提炼为 Hexo 博客文章')
+    parser = argparse.ArgumentParser(description='将已提炼的正文封装为 Hexo 博客加工稿')
     parser.add_argument('dialogue_file', nargs='?', help='对话记录文件路径（可选，默认使用配置文件、自动发现或最新文件）')
+    parser.add_argument('--body-file', help='已提炼并脱敏的纯正文 Markdown 文件')
     parser.add_argument('--title', help='文章标题')
     parser.add_argument('--category', help='文章分类')
     parser.add_argument('--tags', help='文章标签，逗号分隔')
@@ -353,6 +353,11 @@ def main():
                 raise ValueError("无法确定 Agent Home，请显式传入 --agent-home")
             config_path = save_user_config(agent_home, blog_root)
             print(f"Saved blogRoot to user config: {config_path}")
+
+        if not args.body_file:
+            if args.save_config and not args.dialogue_file and not args.dialogue_dir:
+                return
+            parser.error('生成加工稿需要 --body-file 指向已提炼并脱敏的正文')
 
         # 确定输入文件
         if args.dialogue_file:
@@ -389,8 +394,12 @@ def main():
         dialogue_meta = parse_dialogue(raw_content)
         print(f"  解析完成，找到 {len(dialogue_meta['dialogue'])} 条对话")
         
-        # 这里应该是 Agent 提炼后的内容
-        # 为了演示，我们直接使用原始内容（实际使用时，这里应该是提炼后的结构化内容）
+        body_path = Path(args.body_file)
+        if body_path.samefile(input_path):
+            raise ValueError('原始对话不能直接作为加工稿正文')
+        body = body_path.read_text(encoding='utf-8-sig').strip()
+        if not body or body.startswith('---\n') or '<!--more-->' in body or '请使用 Agent 提炼后的内容替换此部分' in body:
+            raise ValueError('需要非空纯正文，不含占位文案、front matter 或摘要分隔符')
         
         # 确定标题
         title = args.title or dialogue_meta['title'] or input_path.stem
@@ -412,15 +421,7 @@ def main():
         print(f"  标签: {', '.join(tags) if tags else '无'}")
         
         # 生成 Hexo 内容
-        # 注意：这里应该使用提炼后的内容，而不是原始对话
-        # 实际使用时，Agent 应该先生成提炼后的内容，再调用此脚本
-        hexo_content = generate_hexo_content(
-            title, 
-            "# 请使用 Agent 提炼后的内容替换此部分\n\n原始对话内容已解析，请运行 Agent 进行提炼。",
-            tags, 
-            category, 
-            summary
-        )
+        hexo_content = generate_hexo_content(title, body, tags, category, summary)
         
         # 确定输出路径
         if args.output_dir:
@@ -431,7 +432,7 @@ def main():
             output_file = get_output_filename()
         
         # 写入文件
-        with open(output_file, 'w', encoding='utf-8') as f:
+        with open(output_file, 'x', encoding='utf-8') as f:
             f.write(hexo_content)
         
         print(f"  [OK] 文章已生成: {output_file}")

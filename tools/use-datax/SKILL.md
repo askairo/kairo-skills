@@ -29,7 +29,7 @@ When the project already contains a DataX JSON template, use it as the primary s
 
 Prefer these adjustments over inventing a new layout:
 
-- keep the same job nesting and writer overwrite pattern
+- preserve the job nesting and only the writer behavior authorized for this target
 - keep explicit column order aligned between reader and writer
 - preserve project-specific JDBC option baselines
 - keep file naming and output location driven by configuration
@@ -38,13 +38,13 @@ Do not copy real connection values into skill text or examples.
 
 ## Workflow
 
-1. Ask for the source env, target env, table name(s), date range or filter, and whether overwrite/truncate is allowed.
+1. Resolve the source, target, tables, filter and requested write mode from the request and configured context. Clarify unresolved choices that affect data scope. Generation or validation alone grants no execution permission.
 2. Resolve JDBC settings from `config_dir`.
 3. Generate DataX JSON into `job_dir` with explicit columns by default.
-4. For overwrite syncs, set writer `preSql` / `postSql` to disable FK checks and truncate the target table.
-5. Validate the JSON before execution: environment, table, columns, and overwrite SQL.
-6. Run DataX from `datax_home`.
-7. Stop on the first error and report per-table success/failure counts.
+4. Inspect inherited `preSql`, `postSql` and writer mode. Remove destructive template actions outside the authorized scope. A date range or filter never implies permission to truncate the whole target. Require explicit full-table replacement authorization and a recovery plan before clearing data.
+5. Validate JSON, actual source and target identities, column order/types, filters and write effects. Check the source selection before clearing any target, including whether an empty result is intended.
+6. For an authorized run, record a scoped baseline and execute from `datax_home`. Reconcile read, written and rejected counts with target keys or aggregates for the same scope. Account for existing rows and upserts.
+7. On error or mismatch, stop further writes. Report the affected tables, confirmed changes and gaps. Inspect partial writes before resuming to avoid duplicate inserts or repeated truncation.
 
 ## Rules
 

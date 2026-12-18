@@ -39,7 +39,8 @@ python ...\merge-to\scripts\merge_to.py --repo <repo-path> [--target <dev|sit>]
    - push the target branch unless disabled
    - continue to the next target only after the current target succeeds
    - check out the original branch in a `finally` path
-7. If the merge conflicts, report the conflict clearly. The script attempts `git merge --abort` before switching away so the source branch stays usable.
+7. Verify each requested target contains the source commit recorded before the merge (`git merge-base --is-ancestor`). For pushes, fetch the remote target and check that revision. For `--no-push`, report local results only. Confirm the original branch and working tree after restoration. Dry runs only describe intended actions.
+   If the merge conflicts, report the conflict clearly. The script attempts `git merge --abort` before switching away so the source branch stays usable.
 8. If the repository requires a specific strategy, pass flags instead of inventing ad-hoc commands:
    - `--merge-mode merge` for a normal `git merge`
    - `--merge-mode no-ff` to force a merge commit
@@ -78,5 +79,5 @@ Optional flags:
 ## Failure Handling
 
 - Stop immediately on a dirty working tree, a protected source branch, a missing branch, a merge conflict, or a checkout failure.
-- Tell the user which target branch failed and whether any earlier target was already pushed.
+- For an interrupted push, inspect remote ancestry first. Report each target separately and resume only missing work after checking for unrelated local commits.
 - Surface a failed restore to the original branch as the highest-priority issue.

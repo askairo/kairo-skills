@@ -38,7 +38,7 @@ Create missing files only when the user asks to start tracking a subject. Preser
 2. Define a narrow lesson goal, source files or materials, expected understanding, and stopping condition.
 3. Study from primary project sources. Explain unfamiliar syntax or design using the learner's background and a short concrete trace.
 4. Record durable findings with evidence locations, remaining questions, risks, and the next lesson.
-5. Verify understanding with a small code-reading exercise, call-chain trace, or user restatement.
+5. Check the lesson goal against a concrete trace or prediction. Record what the learner demonstrated separately from what the agent explained. Without a learner response, leave mastery unverified and keep a small exercise for resumption. A requested explanation can end there.
 6. Write back the result to external docs before ending the session. Update the roadmap when sequencing or current focus changes.
 
 ## Boundaries

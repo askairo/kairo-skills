@@ -39,24 +39,17 @@ def run_git(repo: Path, args: list[str], *, capture: bool = False, dry_run: bool
     return result.stdout.strip() if capture else ""
 
 
-def get_current_branch(repo: Path, *, dry_run: bool = False) -> str:
-    if dry_run:
-        return "<current-branch>"
+def get_current_branch(repo: Path) -> str:
     return run_git(repo, ["branch", "--show-current"], capture=True).strip()
 
 
-def ensure_clean_worktree(repo: Path, *, dry_run: bool = False) -> None:
-    if dry_run:
-        print("[check] Skip clean worktree validation in dry-run mode")
-        return
+def ensure_clean_worktree(repo: Path) -> None:
     status = run_git(repo, ["status", "--porcelain"], capture=True)
     if status:
         raise GitError("Working tree is not clean. Commit or stash changes before merging.")
 
 
-def branch_exists(repo: Path, branch: str, *, remote: str | None = None, dry_run: bool = False) -> bool:
-    if dry_run:
-        return True
+def branch_exists(repo: Path, branch: str, *, remote: str | None = None) -> bool:
     ref = f"refs/remotes/{remote}/{branch}" if remote else f"refs/heads/{branch}"
     result = subprocess.run(
         ["git", "show-ref", "--verify", "--quiet", ref],
@@ -83,10 +76,10 @@ def validate_source_branch(branch: str) -> None:
 
 
 def checkout_target(repo: Path, target: str, remote: str, *, dry_run: bool = False) -> None:
-    if branch_exists(repo, target, dry_run=dry_run):
+    if branch_exists(repo, target):
         run_git(repo, ["checkout", target], dry_run=dry_run)
         return
-    if not branch_exists(repo, target, remote=remote, dry_run=dry_run):
+    if not branch_exists(repo, target, remote=remote):
         raise GitError(f"Target branch '{target}' does not exist locally or on {remote}.")
     run_git(repo, ["checkout", "-b", target, "--track", f"{remote}/{target}"], dry_run=dry_run)
 
@@ -167,12 +160,15 @@ def main() -> int:
     pushed_targets: list[str] = []
 
     try:
-        ensure_clean_worktree(repo, dry_run=dry_run)
-        original_branch = get_current_branch(repo, dry_run=dry_run)
+        ensure_clean_worktree(repo)
+        original_branch = get_current_branch(repo)
+        if not original_branch:
+            raise GitError('Detached HEAD has no branch to restore.')
+        validate_source_branch(original_branch)
         source_branch = args.source or original_branch
         validate_source_branch(source_branch)
 
-        if not branch_exists(repo, source_branch, dry_run=dry_run) and source_branch != original_branch:
+        if not branch_exists(repo, source_branch):
             raise GitError(f"Source branch '{source_branch}' does not exist locally.")
 
         if args.target:
@@ -185,21 +181,26 @@ def main() -> int:
                 raise GitError("No valid integration target remains after excluding the source branch.")
 
         for target in targets:
-            if not branch_exists(repo, target, dry_run=dry_run) and not branch_exists(repo, target, remote=args.remote, dry_run=dry_run):
+            if not branch_exists(repo, target) and not branch_exists(repo, target, remote=args.remote):
                 raise GitError(f"Target branch '{target}' does not exist locally or on {args.remote}.")
 
-        print(f"[info] source={source_branch} targets={','.join(targets)} original={original_branch}")
+        source_sha = run_git(repo, ['rev-parse', '--verify', f'refs/heads/{source_branch}'], capture=True)
+        print(f"[info] source={source_branch}@{source_sha} targets={','.join(targets)} original={original_branch}")
 
         for target in targets:
             current_target = target
             checkout_target(repo, target, args.remote, dry_run=dry_run)
             if not args.no_sync_target:
                 sync_target_branch(repo, target, args.remote, dry_run=dry_run)
-            merge_source(repo, source_branch, args.merge_mode, dry_run=dry_run)
+            merge_source(repo, source_sha, args.merge_mode, dry_run=dry_run)
+            run_git(repo, ['merge-base', '--is-ancestor', source_sha, 'HEAD'], dry_run=dry_run)
             if not args.no_push:
-                run_git(repo, ["push", args.remote, target], dry_run=dry_run)
-                pushed_targets.append(target)
-            print(f"[done] Merge completed for {target}")
+                run_git(repo, ['push', args.remote, f'HEAD:refs/heads/{target}'], dry_run=dry_run)
+                if not dry_run:
+                    pushed_targets.append(target)
+                run_git(repo, ['fetch', args.remote, f'refs/heads/{target}'], dry_run=dry_run)
+                run_git(repo, ['merge-base', '--is-ancestor', source_sha, 'FETCH_HEAD'], dry_run=dry_run)
+            print(f'[plan] {target}' if dry_run else f'[done] Merge verified for {target}')
 
         return 0
     except GitError as error:
@@ -210,9 +211,13 @@ def main() -> int:
             print(f"[error] Already pushed targets: {', '.join(pushed_targets)}", file=sys.stderr)
         return 1
     finally:
-        if original_branch:
+        if original_branch and current_target:
             try:
                 run_git(repo, ["checkout", original_branch], dry_run=dry_run)
+                if not dry_run:
+                    if get_current_branch(repo) != original_branch:
+                        raise GitError('Branch restoration could not be verified')
+                    ensure_clean_worktree(repo)
             except GitError as restore_error:
                 print(
                     f"[restore-error] Failed to switch back to '{original_branch}': {restore_error}",
@@ -223,6 +228,7 @@ def main() -> int:
                         f"[restore-error] Targets already pushed before restore failed: {', '.join(pushed_targets)}",
                         file=sys.stderr,
                     )
+                raise SystemExit(1) from restore_error
 
 
 if __name__ == "__main__":

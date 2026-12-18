@@ -94,7 +94,7 @@ feedbackRefs[], stopConditions[]
 - 只选择 `verified`、未被用户明确争议、目标为 `pending_content_completion` 且未处于 `published_pending_review` / `uncertain` 的资产。
 - 同一资产可以一次补齐多个平台目标，但每个平台必须调用自己的平台技能，独立生成文案、媒体和交互入口；不得把一个平台的成稿复制给另一个平台。
 - 适配完成后必须重新执行 ready admission；适配成功本身不等于发布成功。
-- 不以固定资产次数阻断适配；按最早未完成目标持续推进，直到适配完成、没有可恢复目标或触发 stopConditions。适配积压存在时，来源生产任务仍返回 `adaptation_backlog_present`，保持源游标，不用新资产掩盖旧积压。
+- 每次交还后复读目标库存、eligible 指纹和检查点。缺口已补齐即结束本次适配。若仍有缺口且目标、可推进阶段和有效证据均未变化，记录阻因与恢复条件，不用新请求 ID 重跑同一工作。仍有可恢复积压时保持源游标，禁止用新资产掩盖旧积压。遵守请求的 `stopConditions`，不另设固定次数。
 
 ### Ordered inventory and skip routing
 

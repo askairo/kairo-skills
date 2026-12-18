@@ -165,9 +165,10 @@ description: 跨平台媒体发布执行总控：按外部触发器扫描内容�
 
 按目标平台读取对应子技能，只生成目标平台对应的版本：
 
-- X / Twitter：读取 [x](../../platform/x/SKILL.md)
-- 小红书：读取 [xiaohongshu](../../platform/xiaohongshu/SKILL.md)
-- 抖音：读取 [douyin](../../platform/douyin/SKILL.md)
+按技能名解析已安装的入口 `~/.agents/skills/<name>/SKILL.md`。源码审查时对应 `content/platform/<name>/SKILL.md`。
+
+- X / Twitter 按已选传输使用 `x` 或 `x-api`，不互相回退。
+- 小红书使用 `xiaohongshu`，抖音使用 `douyin`。
 
 总控层先传递运行上下文让平台子技能生成发现策略，再传递已核验候选和证据卡；平台子技能负责平台专属筛选、结构、媒体、平台规则和平台发布交互。不得把“平台适配”缩减为对同一候选做机械改写。
 
