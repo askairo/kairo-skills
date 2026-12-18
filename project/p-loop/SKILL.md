@@ -1,269 +1,50 @@
 ---
 name: p-loop
-description: Maintain a project's architecture-planning loop through ordered external docs. Use when Codex needs to clarify project goals, boundaries, roadmap, focus docs, decisions, open questions, risks, plans, and task readiness before `p-task`, or when implementation/user feedback should update project state and guide the next planning cycle.
+description: Plan a project, recover its last verified phase from external docs, or update direction after delivery or feedback. Use for scope, architecture, roadmap and task readiness. For an already scoped implementation with current docs, use p-task directly.
 ---
 
 # P Loop
 
-Use this when project direction or task readiness needs planning; recover existing project docs before deciding whether a new planning cycle is needed.
+确定项目下一阶段要让谁获得什么结果、哪些边界必须保留、凭什么判断可以交付。规划和恢复遵循 [项目状态与交接协议](references/execution-loop.md)。具体任务文档和实施由 `p-task` 负责，交接不改变用户或项目指定的执行人、团队模式和授权。
 
-## Goal
+## 定位外部文档
 
-Use external project docs as the shared architecture memory that helps Codex plan, split, execute, verify, learn from feedback, update state, and plan the next step.
-
-`p-loop` is not a task-execution skill. It is the project-line and architecture-loop skill. Its external-document recovery and `p-loop → p-task → p-loop` handoff contract is defined in [references/execution-loop.md](references/execution-loop.md):
-
-```text
-project line -> next plan -> task split -> execution by p-task -> verification feedback -> state writeback -> next plan
-```
-
-Its responsibility is to keep the project ready for development by maintaining:
-
-- clear goals, scope, boundaries, and roles
-- current roadmap and phase sequence
-- focus docs for architecture, UX, data, storage, APIs, rules, compatibility, performance, and security
-- confirmed decisions, open questions, risks, dependencies, and blockers
-- phase plans and task readiness
-- feedback writeback after meaningful implementation or user review
-
-## When To Use
-
-- A project is just starting and does not yet have a stable documentation structure.
-- An older project has scattered, duplicate, or outdated docs.
-- You need to clarify the project main line before task breakdown and implementation.
-- You need to decide what should happen next before entering `p-task`.
-- User or implementation feedback changes product direction, architecture constraints, UX rules, risk, or task priority.
-
-For a concrete task in a project whose docs are current, recover the relevant context and go directly to `p-task`; do not repeat a full planning cycle. Return to `p-loop` when task feedback changes project-level state.
-
-## Docs Root
-
-This skill uses private local configuration to store stable document roots. Do not write this configuration into the project repository.
-
-### Shared Configuration
-
-`<AGENTS_HOME>` is the user-level shared Agent Skills root, fixed at `~/.agents`. All Agents read and write this one shared configuration directory; Agent-specific homes must not provide alternate copies. An explicitly supplied path is allowed only for an isolated run.
-
-### Config Files
-
-- Path config: `<AGENTS_HOME>/local-config/p-loop/paths.yaml`
-
-Recommended path config:
+优先使用用户本次指定的路径，否则读 `~/.agents/local-config/p-loop/paths.yaml`。`~/.agents` 为共享的 `<AGENTS_HOME>`，隔离运行才可显式覆盖。配置留在本机，不写入项目或 Agent 私有目录。
 
 ```yaml
 version: 1
-
 docs:
   root: <absolute-project-docs-collection-root>
 ```
 
-- `docs.root` is the common root for project requirement docs, for example Obsidian's `03-req`.
-- This skill owns the project-level structure under `<docs.root>/<repo-name>/`.
-- Do not store a single project's path, such as `<docs.root>/dimoo`, in the global skill config unless the user explicitly says this Agent only works with that one project.
-### Project Docs Root Resolution
+路径下已有 `00-overview.md` 或 `10-roadmap.md` 时直接使用，否则追加 `<repo-name>/`。两处都未提供路径时，询问文档集合根目录并保存到上述配置，避免全盘搜索。全局配置默认只存集合根目录，除非用户明确限定为单项目。
 
-When using `p-loop`, resolve the actual project docs root in this order:
+## 恢复与规划
 
-1. If the user gives a docs path for this turn, use it. If it already contains project files such as `00-overview.md` or `10-roadmap.md`, treat it as the project docs root; otherwise treat it as the collection root and append `<repo-name>`.
-2. Else read `docs.root` from `<AGENTS_HOME>/local-config/p-loop/paths.yaml`.
-3. If a configured `docs.root` already contains project files such as `00-overview.md` or `10-roadmap.md`, treat it as the project docs root.
-4. Otherwise treat configured `docs.root` as the collection root and use `<docs.root>/<repo-name>` as the project docs root.
+按下表顺序恢复项目主线，专题、计划和任务只展开与当前目标或依赖有关的内容。对照当前仓库、任务记录和验证证据，找出最后可信的阶段。状态冲突和人工接管按交接协议处理。
 
-If no docs root is configured and the user has not given a path, ask first, then write only the common collection root into `<AGENTS_HOME>/local-config/p-loop/paths.yaml`. Do not guess the docs root through a full-disk search.
+| 位置 | 负责记录 |
+| --- | --- |
+| `00-overview.md` | 服务对象、问题、职责和范围边界 |
+| `10-roadmap.md` | 当前阶段、优先级、阶段顺序和下一步 |
+| `20-*.md` | 项目特有的长期约束，按需要拆分架构、交互、数据、API、兼容、安全等专题 |
+| `30-decisions.md` | 已确认的重要决策 |
+| `31-open-questions.md` | 会影响方案或验收的未决问题 |
+| `32-risk-log.md` | 风险、依赖、阻塞和验证缺口 |
+| `plans/` | 阶段方案与推进顺序 |
+| `tasks/` | `p-task` 维护的单项交付、进度、证据与提交状态 |
 
-## Doc Hierarchy
+新项目先明确主线和关键专题，再拆分阶段。已有项目沿用现有记录，只补影响当前判断的缺口。若用户已要求执行且任务就绪，直接交接。仅请求规划时，交付可执行的计划即可。
 
-`p-loop` defines only the hierarchy and responsibilities; it does not hardcode the subject area for any specific project.
+## 判断任务是否就绪
 
-### 00 Layer
+- 用具体场景描述交付物和不可改变的行为。把每项验收标准配到可执行的检查，写明输入或前提、预期观察和证据来源。主观验收给出可对照的样例或评审条件。
+- 例如，订单导出需保留筛选条件。选中跨页的两张订单后导出，核对文件只含这两个单号。编译通过只能证明构建成功。
+- 关键业务口径或架构约束未定时，先写清待决问题和影响。探索任务可以交付能区分候选方案的实验结果，记录结论适用范围。
+- 按协议检查 `ready_for_task` 和交接字段。长任务沿用已约定的预算、截止时间和接管点，明确达到什么结果即可结束，以及未达标时可交付的部分成果。
 
-- `00-overview.md`
-- Answer only: what this project is, what problem it solves, and where the boundaries are.
+## 根据结果回写
 
-### 10 Layer
+每个阶段结束或遇到重要阻塞时，更新对应计划或任务的可信进度、验证证据、已发生的副作用和下一步。按表同步变化的项目事实。跨层复用引用，跳过不影响后续判断的命令尝试和临时操作。
 
-- `10-roadmap.md`
-- Answer only: how this project will move forward, how the phases are split, and what the sequence is.
-
-### 20 Layer
-
-- `20-*.md`
-- This is the project-specific collection of focus docs.
-- This layer holds the most important topics that need to be captured separately, such as architecture, storage, APIs, UX, rules, compatibility, performance, and security.
-- The project decides the exact file names. They do not have to follow a fixed set, but they must serve the project's key focus areas.
-- A project can keep just one 20-layer doc or split it into several.
-
-### 30 Layer
-
-- `30-decisions.md`
-- Record only confirmed key decisions.
-
-### 31 Layer
-
-- `31-open-questions.md`
-- Record only questions that are not yet confirmed and still need follow-up.
-
-### 32 Layer
-
-- `32-risk-log.md`
-- Record only risks, dependencies, and blockers.
-
-### `plans/`
-
-- Store phase plans and rollout proposals here.
-- The content here is usually "how this phase gets implemented", not a single task card.
-
-### `tasks/`
-
-- Store task docs managed by `p-task`.
-- This folder is only for concrete tasks, not the project main line, phase plans, or long-term decisions.
-
-## Base Constraints
-
-`p-loop` only cares about "how to layer" and "what should happen first"; it does not care what domain name a project uses.
-
-Before task breakdown, establish this order:
-
-1. `00-overview.md`
-2. `10-roadmap.md`
-3. `20-*.md`
-4. `30-decisions.md`
-5. `31-open-questions.md`
-6. `32-risk-log.md`
-7. `plans/`
-8. `tasks/`
-
-The key is not the file names themselves, but the responsibilities of each layer:
-
-- 00 layer answers "what it is"
-- 10 layer answers "how it moves forward"
-- 20 layer answers "how key issues are decided"
-- 30/31/32 layers answer "what is decided, what is not decided, and where the risks are"
-- `plans/` answers "how the phase gets implemented"
-- `tasks/` answers "how the concrete tasks get executed"
-
-## Resume-first execution boundary
-
-外部项目文档是跨会话、跨 Agent 和中断恢复的事实源，不依赖当前会话记忆。每次进入项目时，先读取项目层文档、计划和当前任务记录，找到最后一个有验证证据的阶段，再决定继续、补充信息、人工接管或阻断。文档与代码、任务记录或验证结果冲突时，不凭猜测继续。
-
-`p-loop` 默认自动完成普通任务拆分、计划/任务/进度文档回写、验证结果归档和下一步生成；只有改变项目目标、范围、架构、优先级、权限、成本、安全边界、生产环境或其他不可逆影响的动作才进入 `review_required`，等待人工确认。条件不足属于 `blocked`，不等同于人工确认。
-
-每个阶段完成后，必须更新外部文档，再进入下一个阶段。交给 `p-task` 的任务要包含目标、范围、验收标准、验证方案、风险等级、人工接管边界和成功/失败后的下一步；`p-task` 返回后，`p-loop` 重新判断项目状态，不把任务完成直接当作项目完成。
-
-## Core Responsibilities
-
-- Define the project goals, scope, boundaries, and roles first.
-- Identify which focus areas must be captured separately, then place them in the 20 layer.
-- Keep important decisions, open questions, and risks in separate docs.
-- Finally, arrange the phase plans and task execution order.
-- Keep the project resumable by writing the latest verified stage, next action, approval boundary, and unresolved risks into external docs after each meaningful phase.
-
-## Feedback Writeback
-
-Use project docs as external working memory for the architecture loop:
-
-```text
-read project line -> plan next work -> split tasks -> implement -> verify -> collect feedback -> write back state -> plan again
-```
-
-Do not record every temporary action. Record only feedback that changes future work, constraints, state, or risk.
-
-### What To Write Back
-
-Write back when an event:
-
-- changes project priority, sequencing, scope, or acceptance criteria
-- confirms or changes a product, architecture, UX, data, storage, security, or workflow constraint
-- completes, blocks, reopens, or materially changes a task
-- exposes a bug, risk, dependency, open question, or missing validation
-- captures a user decision that future agents should not rediscover
-- produces implementation feedback that should shape the next planning cycle
-
-Usually do not write back:
-
-- service starts, log cleanup, file inspection, or other temporary operations
-- command attempts that do not affect project state
-- exploratory notes that create no decision, risk, task, or follow-up
-
-### Where To Write Back
-
-Choose the document by information type:
-
-- `00-overview.md`: project identity, scope, boundary, or role changes only.
-- `10-roadmap.md`: phase status, current focus, priority order, and next-step sequencing.
-- `20-*` focus docs: durable architecture, product, UX, data-flow, state-machine, cache, API, storage, security, compatibility, or performance constraints.
-- `30-decisions.md`: confirmed key decisions. If this file does not exist yet, record the decision in the most relevant focus doc or task and consider creating it when decisions accumulate.
-- `31-open-questions.md`: unresolved questions that can change design, scope, sequence, or acceptance.
-- `32-risk-log.md`: risks, blockers, external dependencies, and validation gaps.
-- `plans/`: phase plans and rollout proposals.
-- `tasks/`: concrete task goals, scope, acceptance criteria, progress, validation, remaining work, and commit/push state.
-
-If one feedback item spans layers, write the durable principle to the focus/decision doc and the concrete work to the task doc. Update `10-roadmap.md` only when priority or phase sequencing changes.
-
-### When To Check Writeback
-
-At these points, explicitly decide whether docs need updates:
-
-1. Before planning: verify that the project line is current enough to split work.
-2. When creating a task: record goal, scope, assumptions, acceptance, and validation plan.
-3. During implementation: record meaningful discoveries, not every step.
-4. After user feedback: classify whether it affects product, architecture, UX, task scope, priority, risk, or process.
-5. After verification: update validation results, remaining issues, and task status.
-6. Before handoff: ensure task docs, roadmap, focus docs, decisions, questions, and risks are not stale.
-
-### Writeback Shape
-
-Keep entries short and actionable. A useful writeback usually answers at least two of:
-
-- what happened
-- why it matters
-- what it changes
-- what happens next
-
-Example:
-
-```markdown
-- Feedback: Cloud storage config stays expanded and crowds the reading workspace.
-- Impact: Low-frequency settings interrupt the core "library -> item list -> reader" path.
-- Constraint: Configuration surfaces should be collapsed, drawer-based, modal, or moved into settings by default.
-- Next: Split a reader-focused layout task before continuing end-to-end reading validation.
-```
-
-### Task Status
-
-Task docs should not be write-once. Keep these sections current when they exist:
-
-- background
-- goal
-- scope
-- acceptance criteria
-- progress log
-- validation results
-- remaining work or open issues
-- commit and push state
-
-## Loop Discipline
-
-After meaningful work, ask:
-
-- Did this change the roadmap or current focus?
-- Did it create a durable architecture, product, UX, data, or process constraint?
-- Did it confirm a decision or open a question?
-- Did it add or reduce risk?
-- Is the task card stale?
-- Does the next step need to be reordered?
-
-If yes, write back to the appropriate project docs before moving to the next planning cycle.
-
-## Relationship To `p-task`
-
-- `p-loop` is responsible for turning a project from scattered into actionable.
-- `p-task` is responsible for turning a concrete task from "to do" into "verified".
-- Establish the main line and focus areas before issuing tasks. If these are already current, recover them and proceed to `p-task` without rebuilding the project plan.
-- Execution ownership is selected by the applicable user/project workflow: `p-task` may run directly or inside `t-loop`/native team coordination. Planning readiness does not override that ownership.
-- If the key focus areas in the 20 layer are still unclear, stop at `p-loop` and do not issue task cards too early.
-
-## Notes
-
-- This skill does not directly generate `feat-***` or `fix-***` task docs.
-- Its job is to make the project "ready to develop, ready to move forward, and ready to hand off."
+收到新反馈时，先判断哪些验收条件、决策或依赖受影响，保留仍有效的证据。根据 `p-task` 返回结果重新判定项目阶段，记录未验证项及恢复条件。当前目标已达成时结束本轮，后续计划本身不授权启动下一阶段。
