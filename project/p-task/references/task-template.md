@@ -37,8 +37,8 @@ Use this structure when the user asks for a `task.md`, task card, or implementat
 
 ## Scope
 
-- <Concrete behavior or API/UI/data change>
-- <Concrete behavior or API/UI/data change>
+- <Deliverable and observable change for the affected user or caller>
+- <Non-goals, behavior to preserve and approval boundaries>
 
 ## Task Cards
 
@@ -48,14 +48,16 @@ Use this structure when the user asks for a `task.md`, task card, or implementat
 
 ## Verification
 
-- [ ] <Narrow compile/test/check command>
-- [ ] <Manual or browser verification when needed>
+| Scenario or input | Expected behavior | Check or repro | Actual result and evidence | Status |
+| --- | --- | --- | --- | --- |
+| <Acceptance case> | <Observable outcome> | <Command or action> | <Observed output or evidence link> | Not run |
+
+Repeat for affected boundaries. Use `Passed`, `Failed` or `Not run`. Include the before/after result for a defect and the missing prerequisite for any skipped check.
 
 ## Commit
 
-- [ ] Stage only files related to this task.
-- [ ] Commit after verification with the exact message from the `commit` block above.
-- [ ] Leave merge decisions to the user after the task branch is committed.
+- [ ] Only if explicitly requested, stage task files and commit after verification with the exact message above.
+- <Actual commit, push and merge state. Each external action requires its own authorization.>
 
 ## Notes
 

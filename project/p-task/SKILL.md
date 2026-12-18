@@ -11,9 +11,9 @@ Turn a concrete task into a local development flow that is executable, verifiabl
 
 If the project is still in an exploratory phase, the architecture is unstable, or project-level docs are not yet organized, use `p-loop` first to establish the project documentation and architecture order, then come back here for task breakdown and implementation.
 
-## Confirm Before Implementing
+## Resolve material decisions
 
-Start by understanding the request and inspecting the relevant sources and repository. If an unresolved question could materially change the scope, business rules, API, data handling, or acceptance criteria, explain what needs deciding, ask the user, and wait for their answer before changing code or dispatching implementation. A request to execute the task does not settle open decisions. If the user explicitly asks to proceed under stated assumptions, record those assumptions and follow them. When the task is clear, proceed without a separate confirmation round.
+Check the source, repository and recorded decisions first. Proceed with clear, authorized work. If an unresolved choice changes scope, business rules, API, data handling or acceptance, explain its impact and wait for a decision before implementing or dispatching the affected work. Continue independent checks within scope. Record assumptions the user authorized. Reuse prior decisions while their scope and conditions still match.
 
 ## Local Configuration
 
@@ -68,7 +68,7 @@ When this task was handed off by `p-loop`, follow its external-document recovery
    - Read [task-intake](references/task-intake.md) for extraction examples and metadata boundaries.
 
 2. Check the requirement source.
-   - If the requirement is already open in Chrome and the user asked to use the browser, read that page directly.
+   - Follow the user's browser and session rules when accessing an authenticated source.
    - If authentication is needed, check the local auth config first.
    - If a stable output path is needed, check the path config first.
    - If the prototype or entity design needs separate analysis, call `entity-design` first.
@@ -77,40 +77,32 @@ When this task was handed off by `p-loop`, follow its external-document recovery
    - Start with the repo's `AGENTS.md`, `CLAUDE.md`, and root README.
    - If there are architecture, SQL, module, or process docs, read only the parts directly related to the current task.
    - Identify any repository-defined Definition of Done (DoD), completion checklist, or equivalent acceptance rules that apply to the task.
-   - If the project has project-level docs, read `00-overview`, `10-roadmap`, `20-*.md`, `30-decisions`, `31-open-questions`, and `32-risk-log` first, then the relevant `plans/` and `tasks/`.
+   - Reuse the project context recovered by `p-loop`. Refresh changed records and inspect only the relevant focus docs, decisions, questions, risks, plans and task history.
 
 4. Create or select a task branch.
-   - Follow [branch-prep](references/branch-prep.md) using the prefix and numeric suffix resolved during intake.
-   - Check the current branch and workspace state first.
-   - Avoid polluting unrelated changes.
-   - If the branch does not exist, create it from the repository baseline branch.
-   - Default baseline order for the Znder ERP repo: `master` -> `main` -> repo-specific baseline from the rules.
-   - After the branch name is final, rename the current conversation/session title to `<project-name>-<branch-name>`, regardless of which Agent application or host is being used. Determine the project name from the repository/project metadata; if unavailable, use the repository directory name. Treat this as an Agent-agnostic requirement, not a Paseo-only step.
-   - When creating or switching branches later in the workflow, keep the conversation/session title synchronized with the active project and branch. In Paseo, also rename the workspace to the same `<project-name>-<branch-name>` value.
-   - If the current Agent does not expose a capability to rename the conversation/session, tell the user to rename it manually rather than silently skipping the step.
+   - Follow [branch-prep](references/branch-prep.md) for baseline, workspace safety, branch selection and naming.
 
-5. Apply the confirmation gate above.
-   - Separate confirmed facts, assumptions, and open questions. Record user decisions in the task doc before writing the implementation plan.
+5. Resolve material decisions as above.
+   - Record confirmed facts, assumptions and open questions before planning implementation.
 
-6. Split the task card.
-   - Break the requirement into a short checklist first.
-   - Task cards should be outcome-oriented, for example API, persistence, mapping, logging, validation, and tests.
-   - Follow `references/task-template.md` when writing task docs.
+6. Define the deliverable in the [task template](references/task-template.md).
+   - Pair each observable outcome with its check and expected result. Include the behavior that must stay unchanged. Reuse the planning handoff where available.
    - Task doc names remain `<prefix>-<task_id>.md`, usually with `feat`, `fix`, or `perf` prefixes; changing the branch suffix to a requirement ID does not rename or merge task docs.
    - Prefer writing docs into `<docs.root>/<repo-name>/tasks/`; put project-level planning in `plans/`.
    - If the project uses `p-loop` hierarchy constraints, keep the 20-layer focus docs in sync, along with `30-decisions`, `31-open-questions`, and `32-risk-log`.
    - Keep `source`, `branch`, `baseline`, and `commit` in the docs aligned with the real state.
 
 7. Implement according to the repository structure.
+   - For a defect, capture the failing case before editing when feasible. If reproduction is unavailable, record the evidence and what it cannot establish.
    - Start from the existing code paths and patterns.
    - Keep layering, naming, SQL, validation, and commit conventions aligned with the repository.
    - If a recurring project convention is missing, propose adding it to the repo rules file instead of baking it into the skill itself.
 
 8. Verify.
    - Perform the applicable repository-defined DoD or equivalent completion checks; treat them as changed-code checks, not a request for unrelated repository cleanup.
-   - Run the narrowest useful checks first, then broaden as needed.
-   - Increase verification when shared contracts, controllers, workflows, or persistence are affected.
-   - Clearly report blockers that are unrelated to the current task.
+   - Replay the original case and inspect the actual output. Start with focused checks, extending to affected callers for shared contracts, controllers, workflows or persistence.
+   - Record expected vs actual results per criterion. When a check fails, use the evidence to change the approach and retest. Preserve unaffected results after a course correction.
+   - Finish when agreed checks pass. Respect user limits. If a dependency blocks proof, finish independent work and report the unverified behavior, blocker and recovery condition. Never count a skipped check as passed.
 
 9. Deliver.
    - Commit or push only when the user explicitly asks for it.
@@ -123,11 +115,4 @@ When this task was handed off by `p-loop`, follow its external-document recovery
    - Summarize the changes, verification results, and remaining risks.
    - If an external task or project document was used as the task source, write the execution result, observations, risks, open questions, verification evidence, writeback status, recommended next state, and recommended next step back to that document before handoff. This applies whether the task came from `p-loop` or was started directly from an external task link. Skip the writeback only when no external document exists or the user explicitly asked for analysis without modification.
    - If the result changes project scope, architecture, priority, or approval boundary, stop at `review_required` instead of silently expanding the task.
-   - If the user asks to merge into integration branches after completion, switch to `merge-to` and follow that skill's clean-worktree and target-branch flow.
-   - If no merge was requested, state that merge or release-branch synchronization is intentionally left for the user to request.
-
-## Working With Other Skills
-
-- If the requirement is mainly about entities, table structure, parent-child relationships, or field derivation, use `entity-design` first.
-- If the project is in the early stage, the docs are missing, or the structure is messy, use `p-loop` first.
-- Whether to merge the branch after task completion is not part of this skill's default responsibility. Use `merge-to` only after the user explicitly asks to merge or synchronize the completed task branch.
+   - Use `merge-to` only for an explicitly requested merge or branch synchronization.

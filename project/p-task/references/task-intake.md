@@ -67,7 +67,7 @@ If the user explicitly says to follow their pasted analysis, screenshots, or des
 
 ## Requirement Inspection
 
-- If the source is authenticated and already open in Chrome, prefer browser MCP over unauthenticated web requests.
+- For authenticated sources, reuse the permitted browser session according to the user's browser rules. Respect any approval requirement before switching browsers.
 - Before asking the user for credentials, resolve the local-only auth config path in this order:
   1. an explicit path the user provides for this task or their local setup
   2. `<AGENTS_HOME>/local-config/p-task/auth-sites.yaml`
